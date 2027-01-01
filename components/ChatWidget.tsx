@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { ADMIN_WHATSAPP_NUMBER, whatsappHref } from "@/lib/contact";
 import { IconChat, IconSend, IconX } from "./icons";
 
 const SESSION_STORAGE_KEY = "motqen_chat_session_id";
 
-type ChatMessage = { role: "user" | "assistant"; text: string };
+type ChatMessage = { role: "user" | "assistant"; text: string; failed?: boolean };
 
 function getSessionId(): string {
   try {
@@ -54,16 +55,21 @@ export default function ChatWidget() {
       const res = await fetch("/api/site-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, sessionId: getSessionId(), locale }),
+        body: JSON.stringify({
+          message,
+          sessionId: getSessionId(),
+          locale,
+          history: messages.filter((m) => !m.failed).slice(-8).map(({ role, text }) => ({ role, text })),
+        }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.reply) {
-        setMessages((prev) => [...prev, { role: "assistant", text: res.status === 501 ? t("unavailable") : t("errorGeneric") }]);
+        setMessages((prev) => [...prev, { role: "assistant", text: t("unavailable"), failed: true }]);
       } else {
         setMessages((prev) => [...prev, { role: "assistant", text: data.reply }]);
       }
     } catch {
-      setMessages((prev) => [...prev, { role: "assistant", text: t("errorGeneric") }]);
+      setMessages((prev) => [...prev, { role: "assistant", text: t("errorGeneric"), failed: true }]);
     }
     setSending(false);
   }
@@ -104,13 +110,23 @@ export default function ChatWidget() {
               {messages.map((m, i) => (
                 <div
                   key={i}
-                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                  className={`max-w-[85%] whitespace-pre-line break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                     m.role === "user"
                       ? "self-end bg-gold-gradient text-white"
                       : "self-start border border-line bg-bg text-ink"
                   }`}
                 >
                   {m.text}
+                  {m.failed && (
+                    <a
+                      href={whatsappHref(ADMIN_WHATSAPP_NUMBER)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 block font-bold text-gold-dark hover:underline"
+                    >
+                      {t("whatsappCta")}
+                    </a>
+                  )}
                 </div>
               ))}
               {sending && (

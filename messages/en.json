@@ -183,7 +183,8 @@
     "send": "Send",
     "thinking": "Typing...",
     "errorGeneric": "Couldn't send your message, please try again.",
-    "unavailable": "Chat is currently unavailable."
+    "unavailable": "The assistant can't answer right now. Write to us and we'll reply ourselves.",
+    "whatsappCta": "Message us on WhatsApp"
   },
   "Login": {
     "metaTitle": "Log In | Motqen",
