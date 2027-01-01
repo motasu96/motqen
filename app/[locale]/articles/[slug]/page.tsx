@@ -85,11 +85,18 @@ function ArticleDetailContent({ article }: { article: ArticleRow }) {
         </p>
 
         <div className="mt-8 flex flex-col gap-5">
-          {paragraphs.map((paragraph, i) => (
-            <p key={i} className="leading-loose text-ink-soft">
-              {paragraph}
-            </p>
-          ))}
+          {paragraphs.map((paragraph, i) =>
+            // A paragraph that starts with "## " is a section heading.
+            paragraph.startsWith("## ") ? (
+              <h2 key={i} className="mt-4 text-lg font-extrabold leading-snug text-ink sm:text-xl">
+                {paragraph.slice(3)}
+              </h2>
+            ) : (
+              <p key={i} className="leading-loose text-ink-soft">
+                {paragraph}
+              </p>
+            )
+          )}
         </div>
       </div>
     </article>
