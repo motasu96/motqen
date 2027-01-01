@@ -14,7 +14,8 @@ export default function PasswordInput({ showLabel, hideLabel, className, ...rest
   const [visible, setVisible] = useState(false);
 
   return (
-    <div className="relative">
+    // Same direction as the field, so the toggle sits on its reserved side.
+    <div className="relative" dir={rest.dir}>
       <input
         {...rest}
         type={visible ? "text" : "password"}

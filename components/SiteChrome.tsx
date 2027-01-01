@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
+import BookingBar, { hasBookingBar } from "./BookingBar";
 import Header from "./Header";
 import RamadanStrip from "./RamadanStrip";
 import Footer from "./Footer";
@@ -14,6 +15,15 @@ import WhatsAppButton from "./WhatsAppButton";
 export default function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const t = useTranslations("Nav");
+  // The sign-up page used to leave the whole form, password included, in the
+  // browser. Clear it from devices that signed up back then.
+  useEffect(() => {
+    try {
+      localStorage.removeItem("motqen_booking");
+      localStorage.removeItem("motqen_onboarding");
+    } catch {}
+  }, []);
+
   const isDashboard = pathname?.startsWith("/dashboard") || pathname?.startsWith("/admin");
 
   if (isDashboard) {
@@ -32,6 +42,10 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
     );
   }
 
+  const bookingBar = hasBookingBar(pathname);
+  // On a phone the floating buttons would sit on top of these forms' buttons.
+  const isForm = pathname === "/signup" || pathname === "/join-as-teacher";
+
   return (
     <>
       <a
@@ -47,8 +61,12 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
       </main>
       <Footer />
       <DonatePopup />
-      <ChatWidget />
-      <WhatsAppButton />
+      {bookingBar && <BookingBar />}
+      {/* --bar lifts the floating buttons, and the page's end, above the bar. */}
+      <div className={bookingBar ? "max-md:pb-[var(--bar)] max-md:[--bar:4.75rem]" : isForm ? "max-md:hidden" : undefined}>
+        <ChatWidget />
+        <WhatsAppButton />
+      </div>
     </>
   );
 }

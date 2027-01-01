@@ -94,7 +94,7 @@ export default function Header() {
       </div>
 
       {open && (
-        <div id="mobile-nav" className="animate-fade-up border-t border-line bg-card xl:hidden">
+        <div id="mobile-nav" className="animate-fade-up max-h-[calc(100dvh-9rem)] overflow-y-auto border-t border-line bg-card xl:hidden">
           <div className="container-page flex flex-col gap-1 py-4">
             {NAV_LINKS.map((link) => (
               <Link

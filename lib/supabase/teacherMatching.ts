@@ -3,8 +3,8 @@ import { getTeacherRatings } from "./ratings";
 import { getGroupSeats, groupDays, groupHasEnded } from "./groups";
 
 // Maps a program to the specialty label(s) a teacher must have to teach it
-// — the same free-text labels used on the "join as teacher" application
-// form (specialtyHifz/specialtyTajweed/etc. in messages/*.json).
+// — the Arabic labels in lib/specialties.ts, which the "join as teacher"
+// form saves.
 export const PROGRAM_SPECIALTY_MAP: Record<string, string[]> = {
   "hifz-mutqan": ["حفظ القرآن"],
   "tilawa-tajweed": ["تلاوة وتجويد"],

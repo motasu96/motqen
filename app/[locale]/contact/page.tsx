@@ -23,8 +23,9 @@ export default function ContactPage() {
     const form = e.currentTarget;
     const data = new FormData(form);
     setSubmitting(true);
+    let sentOk = false;
     try {
-      await fetch("/api/contact-message", {
+      const res = await fetch("/api/contact-message", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -34,8 +35,13 @@ export default function ContactPage() {
           message: data.get("message"),
         }),
       });
+      sentOk = res.ok;
     } catch {}
     setSubmitting(false);
+    if (!sentOk) {
+      showToast(t("errorSend"), "error");
+      return;
+    }
     setSent(true);
     showToast(t("toastSuccess"), "success");
   }

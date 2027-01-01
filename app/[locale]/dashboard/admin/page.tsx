@@ -81,9 +81,12 @@ export default function AdminDashboardPage() {
 
   async function approve(app: TeacherApplication) {
     setActingOn(app.id);
-    const ok = await approveApplication(createClient(), app);
-    if (ok) {
-      showToast(t("applicationApproved"), "success");
+    const result = await approveApplication(createClient(), app);
+    if (result === "failed") {
+      showToast(t("applicationApproveError"), "error");
+    } else {
+      if (result === "ok") showToast(t("applicationApproved"), "success");
+      else showToast(t(result === "email_in_use" ? "teacherEmailInUse" : "teacherNoLogin"), "error");
       await loadData();
     }
     setActingOn(null);

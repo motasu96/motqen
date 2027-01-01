@@ -96,7 +96,8 @@
     "messagePlaceholder": "Write your message here...",
     "submit": "Send Message",
     "submitting": "Sending...",
-    "toastSuccess": "Your message has been sent successfully, our team will contact you soon."
+    "toastSuccess": "Your message has been sent successfully, our team will contact you soon.",
+    "errorSend": "Your message was not sent. Try again or message us on WhatsApp."
   },
   "Donate": {
     "metaTitle": "Donate | Motqen",
@@ -182,7 +183,8 @@
     "send": "Send",
     "thinking": "Typing...",
     "errorGeneric": "Couldn't send your message, please try again.",
-    "unavailable": "Chat is currently unavailable."
+    "unavailable": "The assistant can't answer right now. Write to us and we'll reply ourselves.",
+    "whatsappCta": "Message us on WhatsApp"
   },
   "Login": {
     "metaTitle": "Log In | Motqen",
@@ -255,8 +257,7 @@
     "femaleClosed": "Sign-up for women and girls will open once women teachers join our team.",
     "femaleClosedCta": "Message us and we'll let you know",
     "guardianPhoneLabel": "Parent or guardian's mobile number",
-    "errorAge": "Please enter your age",
-    "ageGroupChildHint": "Your registration will be classified under the appropriate children's programs.",
+    "errorAge": "Please enter an age between 4 and 90.",
     "ageGroupAdultHint": "Your registration will be classified under the appropriate adult programs.",
     "summaryAge": "Age",
     "chooseType": "Choose student type",
@@ -282,7 +283,7 @@
     "teacherMatchEmpty": "No teachers or circles are currently available for this program. You can continue, and we'll help you choose a teacher later.",
     "teacherMatchGroupsTitle": "Available Group Circles",
     "teacherMatchPrivateTitle": "Teachers Available for Private Sessions",
-    "teacherMatchPrivatePaidNote": "Private lessons are paid — contact the administration on WhatsApp for the price and payment methods. Group circles are completely free.",
+    "teacherMatchPrivatePaidNote": "Your first private lesson is a free trial. After that, lessons are paid by arrangement with the administration on WhatsApp. Group circles are completely free.",
     "teacherMatchDaysLabel": "Available days",
     "teacherMatchTimesLabel": "Available times",
     "teacherMatchTimeTitle": "Choose a time this teacher is available (Gaza time)",
@@ -299,7 +300,7 @@
     "summaryTime": "Time",
     "summaryGroup": "Chosen Circle",
     "summaryPreferredTeacher": "Preferred Teacher",
-    "termsNotice": "By clicking \"Confirm Registration\" you agree to Motqen's terms of use and privacy policy.",
+    "termsNotice": "By clicking \"Confirm Registration\" you agree to the <terms>terms</terms> and the <privacy>privacy policy</privacy>.",
     "back": "Back",
     "next": "Next",
     "confirm": "Confirm Registration",
@@ -312,11 +313,29 @@
     "errorPasswordMatch": "Passwords do not match.",
     "errorProgram": "Please choose an educational program.",
     "errorMatchTime": "Please choose a time from the ones available for the teacher you selected.",
-    "accountError": "Could not create your account: {error}",
     "confirmEmailNotice": "Your account was created! Check your email to confirm it before logging in.",
     "toastSuccess": "Your registration has been confirmed, welcome to Motqen.",
     "dash": "—",
-    "weekDays": ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+    "weekDays": [
+      "Saturday",
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday"
+    ],
+    "guardianHint": "Under 18: a guardian signs the student up with their own phone and email.",
+    "guardianEmailLabel": "Guardian's email",
+    "errorPhone": "That phone number is not valid. Choose the country code, then type the number.",
+    "guardianConsent": "I am the student's guardian, I agree to this registration, and I have read the <policy>child protection policy</policy>.",
+    "errorGuardian": "A guardian must agree before you can finish.",
+    "errorEmailTaken": "This email already has an account. Log in, or reset your password if you forgot it.",
+    "errorTooMany": "Too many attempts. Wait a minute and try again.",
+    "errorWeakPassword": "That password is too weak. Choose a stronger one.",
+    "errorSignup": "Could not create your account. Check your connection and try again.",
+    "detailsNotSaved": "Your account was created, but your program details were not saved. Message the administration on WhatsApp to complete them.",
+    "groupNotJoined": "Your account was created, but you were not added to the circle; it may be full. Choose another one."
   },
   "ForgotPassword": {
     "metaTitle": "Reset Password | Motqen",
@@ -349,7 +368,9 @@
     "toastSuccess": "Password updated successfully.",
     "successTitle": "Password updated",
     "successDesc": "You can now log in with your new password.",
-    "backToLogin": "Go to login"
+    "backToLogin": "Go to login",
+    "setupLinkInvalid": "This account setup link is invalid or has expired. Request a new one with the same email.",
+    "requestNewLink": "Request a new link"
   },
   "Programs": {
     "metaTitle": "Educational Programs | Motqen",
@@ -420,36 +441,38 @@
     "nameLabel": "Full Name",
     "namePlaceholder": "Enter your full name",
     "phoneLabel": "Phone Number",
-    "phonePlaceholder": "05xxxxxxxx",
+    "phonePlaceholder": "+970 59 123 4567",
     "emailLabel": "Email",
     "emailPlaceholder": "example@email.com",
     "photoLabel": "Personal Photo",
-    "photoHint": "A clear photo of your face (JPG or PNG, up to 5MB).",
+    "photoHint": "A clear, formal photo shown to students on your page (JPG or PNG, up to 5MB).",
     "genderLabel": "Gender",
     "genderMale": "Male",
     "genderFemale": "Female",
     "errorGender": "Please select a gender",
     "specialtiesLabel": "Specialties (select all that apply)",
-    "specialtyHifz": "Quran Memorization",
-    "specialtyTajweed": "Recitation & Tajweed",
-    "specialtyQiraat": "Qira'at & Ijazah with Sanad",
-    "specialtyKids": "Teaching Children",
-    "specialtyWomen": "Teaching Women",
     "experienceLabel": "Years of Experience",
     "experiencePlaceholder": "e.g. 5",
     "ijazahLabel": "Ijazahs or Sanads (if any)",
     "ijazahPlaceholder": "List the certified Ijazahs you hold and their issuing source",
     "certificateLabel": "Attach Certificate / Ijazah File",
     "certificateHint": "An image, PDF, or Word file of your Ijazah or sanad certificate (up to 50MB). This file is private and only visible to the review team.",
-    "photoUploadError": "Couldn't upload the photo: {error}",
-    "certificateUploadError": "Couldn't upload the certificate file: {error}",
-    "bioLabel": "Tell us about yourself and why you want to join",
-    "bioPlaceholder": "Introduce yourself and your experience teaching the Quran",
+    "photoUploadError": "Couldn't upload the photo. Please try again.",
+    "certificateUploadError": "Couldn't upload the certificate file. Please try again.",
+    "bioLabel": "About you",
+    "bioPlaceholder": "Your qualifications and experience teaching the Quran",
     "submit": "Submit Application",
     "submitting": "Submitting...",
     "toastSuccess": "Your application has been sent successfully",
     "successTitle": "Application Received",
-    "successDesc": "Thank you! We'll review your application and reach out by email or phone soon."
+    "successDesc": "Thank you! We'll review your application and reach out by email or phone soon.",
+    "metaTitle": "Join as a teacher | Motqen",
+    "errorPhotoFile": "The photo must be a JPG or PNG of up to 5MB.",
+    "errorCertificateFile": "The certificate must be an image, PDF or Word file of up to 50MB.",
+    "errorSpecialty": "Choose at least one specialty.",
+    "errorSend": "Your application was not sent. Check your connection and try again.",
+    "bioHint": "Students will see this on your page once you are accepted.",
+    "policyConsent": "I have read the <policy>child protection policy</policy> and will follow it."
   },
   "Articles": {
     "metaTitle": "Articles | Motqen",
@@ -630,9 +653,30 @@
       "leaveRoom": "Leave Room",
       "guest": "Guest",
       "defaultSessionSubject": "Motqen session",
-      "weekDaysSaturdayFirst": ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-      "weekDaysShort": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-      "timeSlots": ["4:00 PM", "5:30 PM", "7:00 PM", "8:30 PM"],
+      "weekDaysSaturdayFirst": [
+        "Saturday",
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday"
+      ],
+      "weekDaysShort": [
+        "Sun",
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat"
+      ],
+      "timeSlots": [
+        "4:00 PM",
+        "5:30 PM",
+        "7:00 PM",
+        "8:30 PM"
+      ],
       "spotsLeft": "{count} spots left",
       "full": "Full",
       "capacityLabel": "Capacity",
@@ -1094,7 +1138,10 @@
       "fieldStatus": "Status",
       "fieldAvatarUrl": "Profile Photo URL",
       "fieldAvatarUrlHint": "Leave empty to show the default logo icon instead of a personal photo.",
-      "resetToDefaultAvatar": "Reset to default logo"
+      "resetToDefaultAvatar": "Reset to default logo",
+      "applicationApproveError": "Could not approve the application. Please try again.",
+      "teacherNoLogin": "The teacher was added, but the setup email did not reach them. Use \"Resend Setup Email\" in the teachers list.",
+      "teacherEmailInUse": "The teacher was added without a login, because their email belongs to another account. Delete them from the list and ask them to apply with a different email."
     }
   },
   "Ramadan": {
@@ -1511,5 +1558,140 @@
     "gradeVeryGood": "Very Good",
     "gradeGood": "Good",
     "gradePass": "Pass"
+  },
+  "Cta": {
+    "book": "Book your free lesson"
+  },
+  "Faq": {
+    "metaTitle": "FAQ | Motqen",
+    "metaDescription": "Short answers about sign-up, lessons, prices and certificates at Motqen.",
+    "nav": "FAQ",
+    "title": "Frequently asked questions",
+    "intro": "If your question is not here, write to us.",
+    "contact": "Contact us",
+    "items": [
+      {
+        "q": "Is Motqen free?",
+        "a": "Group circles are completely free. Private lessons are paid, and each new student's first private lesson is a free trial."
+      },
+      {
+        "q": "How do I start?",
+        "a": "Create your account and choose a program, then book a trial lesson with the teacher you choose, or join a group circle.",
+        "href": "/signup",
+        "link": "Create an account"
+      },
+      {
+        "q": "How much are private lessons and how do I pay?",
+        "a": "Packages are on the pricing page. You pay by arranging it with the administration on WhatsApp; the site never asks for your card details.",
+        "href": "/pricing",
+        "link": "Pricing"
+      },
+      {
+        "q": "Where do lessons take place?",
+        "a": "Online with video and sound, on Google Meet, Zoom or Jitsi Meet. You enter the lesson from your account at its time."
+      },
+      {
+        "q": "Which time zone are the times in?",
+        "a": "All times on the site and in the app are Gaza time. If you live elsewhere, work out the difference before booking."
+      },
+      {
+        "q": "Can I choose my teacher?",
+        "a": "Yes. Browse the teachers' pages and book with the one who suits you.",
+        "href": "/teachers",
+        "link": "Teachers"
+      },
+      {
+        "q": "What if I can't attend a private lesson?",
+        "a": "Cancel at least 24 hours before it and the lesson returns to your balance. Later cancellations do not return it."
+      },
+      {
+        "q": "Do you accept children?",
+        "a": "Yes, boys for now, signed up by a guardian with the guardian's own phone and email. A guardian may attend any lesson.",
+        "href": "/child-safety",
+        "link": "Child protection policy"
+      },
+      {
+        "q": "Is sign-up open to women and girls?",
+        "a": "Not yet. We will open it once women teachers join our team. Write to us if you want to be told when it opens.",
+        "href": "/contact",
+        "link": "Contact us"
+      },
+      {
+        "q": "Do I get a certificate?",
+        "a": "Certificates are issued for what you complete on the platform, with a code anyone can verify. They are not academic certificates and do not replace an Ijazah."
+      },
+      {
+        "q": "How do I get an Ijazah?",
+        "a": "By reciting the whole Quran to a sheikh who holds one. Contact us before signing up so we can tell you what is available. You are entitled to see the sheikh's chain before you begin.",
+        "href": "/contact",
+        "link": "Contact us"
+      },
+      {
+        "q": "How do I delete my account?",
+        "a": "From inside the app, or by writing to us.",
+        "href": "/delete-account",
+        "link": "Delete account"
+      },
+      {
+        "q": "I want to teach at Motqen. What do I do?",
+        "a": "Send an application with your qualifications. The administration reviews it and replies to you.",
+        "href": "/join-as-teacher",
+        "link": "Join as a teacher"
+      }
+    ]
+  },
+  "ChildSafety": {
+    "metaTitle": "Child protection policy | Motqen",
+    "eyebrow": "Child protection",
+    "nav": "Child protection",
+    "title": "How we protect your children in lessons",
+    "lastUpdated": "Last updated: January 2, 2027",
+    "intro": "This policy covers every student under 18. Everyone who teaches or works at Motqen must follow it.",
+    "sections": [
+      {
+        "title": "The guardian's role",
+        "body": [
+          "A guardian signs the child up with the guardian's own phone and email, and agrees to the use of the platform on the child's behalf.",
+          "A guardian may attend any lesson, at any time, without asking first. We advise holding lessons in an open part of the home, not behind a closed door."
+        ]
+      },
+      {
+        "title": "What teachers must do",
+        "body": [
+          "Treat the child with respect and gentleness: no hitting, threats, insults or mockery.",
+          "Keep conversation with the child to the lesson. Both teacher and student dress appropriately.",
+          "Never ask a child for photos or private information, give gifts, ask for money, or arrange to meet outside the platform."
+        ]
+      },
+      {
+        "title": "Contact outside lessons",
+        "body": [
+          "Contact is with the guardian, on the guardian's number, not with the child directly. Teachers do not add children to their personal accounts or message them there."
+        ]
+      },
+      {
+        "title": "Photos and recording",
+        "body": [
+          "Recording a lesson, photographing a child, or publishing a child's image or voice is not allowed without the guardian's prior consent."
+        ]
+      },
+      {
+        "title": "Accepting teachers",
+        "body": [
+          "The administration reviews each teacher's application and qualifications before accepting them. This review is not an official background check and does not replace a guardian's own attention."
+        ]
+      },
+      {
+        "title": "How to report a concern",
+        "body": [
+          "If you see or hear anything that worries you, even if you are not sure, write to the administration on WhatsApp at +970 56 784 1689 or at info@motqen.site. No child or guardian will be blamed for reporting.",
+          "We stop the teacher's lessons with the child until we have looked into the report, listen to the guardian, and tell them what we concluded. Only those who need to know see the report.",
+          "Anyone found to have broken this policy has their account suspended, and we cooperate with the authorities where needed.",
+          "If a child is in danger now, call the police or the child protection service in your country first."
+        ]
+      }
+    ],
+    "contactTitle": "A question or a concern?",
+    "contactDesc": "Write to us any time at info@motqen.site or on WhatsApp."
   }
 }

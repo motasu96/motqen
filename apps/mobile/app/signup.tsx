@@ -9,11 +9,17 @@ import { COUNTRIES, Country } from "../lib/countries";
 import { Button, Card, Chip, ChipRow, Field, Muted, Screen, SectionTitle, Segmented } from "../components/staff/ui";
 import { useTheme } from "../lib/theme";
 import { isSignupClosed } from "../lib/features";
+import { fullPhoneNumber, toLatinDigits } from "../lib/phone";
 
 type StudentType = "male" | "female";
 
 const FEMALE_CLOSED = "تسجيل الطالبات سيُفتح عند انضمام معلمات إلى فريقنا، بإذن الله.";
+// Children's programs are for up to CHILD_MAX_AGE, but anyone younger than
+// ADULT_AGE is signed up by a guardian (the same rules as the website).
 const CHILD_MAX_AGE = 12;
+const ADULT_AGE = 18;
+const MIN_AGE = 4;
+const MAX_AGE = 90;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FEATURED_COUNTRIES = COUNTRIES.slice(0, 12);
 
@@ -36,7 +42,9 @@ export default function SignupScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const age = /^\d+$/.test(ageText.trim()) ? parseInt(ageText.trim(), 10) : null;
+  const ageDigits = toLatinDigits(ageText).trim();
+  const age = /^\d+$/.test(ageDigits) ? parseInt(ageDigits, 10) : null;
+  const needsGuardian = age !== null && age < ADULT_AGE;
   const ageGroup: "child" | "adult" | null = age === null ? null : age <= CHILD_MAX_AGE ? "child" : "adult";
   const signupClosed = isSignupClosed(studentType);
   const country: Country = COUNTRIES.find((c) => c.iso === countryIso) ?? COUNTRIES[0];
@@ -71,10 +79,11 @@ export default function SignupScreen() {
 
   function validate(): string | null {
     if (signupClosed) return FEMALE_CLOSED;
-    if (!age || age < 3 || age > 100) return "أدخل عمرًا صحيحًا";
+    if (age === null || age < MIN_AGE || age > MAX_AGE) return "أدخل عمرًا صحيحًا بين 4 و90";
     if (!chosenProgram) return "اختر البرنامج";
     if (!name.trim()) return "أدخل الاسم الكامل";
     if (!phone.trim()) return "أدخل رقم الهاتف";
+    if (!fullPhoneNumber(country.dialCode, phone)) return "رقم الهاتف غير صحيح. اختر الدولة ثم اكتب الرقم";
     if (!EMAIL_RE.test(email.trim())) return "أدخل بريدًا إلكترونيًا صحيحًا";
     if (password.length < 6) return "كلمة المرور يجب ألا تقل عن 6 أحرف";
     if (password !== confirmPassword) return "كلمتا المرور غير متطابقتين";
@@ -90,7 +99,7 @@ export default function SignupScreen() {
     setError(null);
     setSubmitting(true);
 
-    const fullPhone = `${country.dialCode}${phone.trim().replace(/^0+/, "")}`;
+    const fullPhone = fullPhoneNumber(country.dialCode, phone);
     const cleanEmail = email.trim();
 
     const { data, error: signUpError } = await supabase.auth.signUp({
@@ -106,7 +115,7 @@ export default function SignupScreen() {
       setError(
         /registered|already/i.test(signUpError.message)
           ? "هذا البريد مسجّل مسبقًا. سجّل الدخول بدلًا من إنشاء حساب جديد."
-          : "تعذّر إنشاء الحساب: " + signUpError.message
+          : "تعذّر إنشاء الحساب. تحقق من اتصالك وحاول مرة أخرى."
       );
       return;
     }
@@ -183,6 +192,7 @@ export default function SignupScreen() {
         />
         <Field label="العمر" value={ageText} onChangeText={setAgeText} keyboardType="number-pad" placeholder="أدخل عمرك" maxLength={3} />
         {signupClosed && <Muted>{FEMALE_CLOSED}</Muted>}
+        {!signupClosed && needsGuardian && <Muted>لمن دون 18 عامًا: يسجّله ولي أمره برقمه وبريده.</Muted>}
       </Card>
 
       <Card style={{ gap: 14 }}>
@@ -211,14 +221,14 @@ export default function SignupScreen() {
 
         <Field label="المدينة" value={city} onChangeText={setCity} placeholder="المدينة" />
         <Field
-          label={`${ageGroup === "child" ? "رقم هاتف ولي الأمر" : "رقم الهاتف"} (${country.dialCode})`}
+          label={`${needsGuardian ? "رقم هاتف ولي الأمر" : "رقم الهاتف"} (${country.dialCode})`}
           value={phone}
           onChangeText={setPhone}
           keyboardType="phone-pad"
           placeholder="5xxxxxxxx"
         />
         <Field
-          label="البريد الإلكتروني"
+          label={needsGuardian ? "البريد الإلكتروني لولي الأمر" : "البريد الإلكتروني"}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
@@ -245,6 +255,15 @@ export default function SignupScreen() {
             سياسة الخصوصية
           </Text>
           .
+          {needsGuardian ? (
+            <>
+              {" "}وبما أن الطالب دون 18 عامًا، فأنت تقرّ بأنك ولي أمره وتوافق على تسجيله وعلى{" "}
+              <Text style={{ color: colors.goldDark }} onPress={() => Linking.openURL(`${SITE_URL}/child-safety`)}>
+                سياسة حماية الأطفال
+              </Text>
+              .
+            </>
+          ) : null}
         </Text>
         <TouchableOpacity onPress={() => router.replace("/login")} activeOpacity={0.7} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Text style={{ color: colors.goldDark, fontFamily: "Tajawal_700Bold", fontSize: 14 }}>لدي حساب بالفعل؟ تسجيل الدخول</Text>

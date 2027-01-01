@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { ADMIN_WHATSAPP_NUMBER, whatsappHref } from "@/lib/contact";
 import { IconChat, IconSend, IconX } from "./icons";
 
 const SESSION_STORAGE_KEY = "motqen_chat_session_id";
 
-type ChatMessage = { role: "user" | "assistant"; text: string };
+type ChatMessage = { role: "user" | "assistant"; text: string; failed?: boolean };
 
 function getSessionId(): string {
   try {
@@ -54,16 +55,21 @@ export default function ChatWidget() {
       const res = await fetch("/api/site-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, sessionId: getSessionId(), locale }),
+        body: JSON.stringify({
+          message,
+          sessionId: getSessionId(),
+          locale,
+          history: messages.filter((m) => !m.failed).slice(-8).map(({ role, text }) => ({ role, text })),
+        }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.reply) {
-        setMessages((prev) => [...prev, { role: "assistant", text: res.status === 501 ? t("unavailable") : t("errorGeneric") }]);
+        setMessages((prev) => [...prev, { role: "assistant", text: t("unavailable"), failed: true }]);
       } else {
         setMessages((prev) => [...prev, { role: "assistant", text: data.reply }]);
       }
     } catch {
-      setMessages((prev) => [...prev, { role: "assistant", text: t("errorGeneric") }]);
+      setMessages((prev) => [...prev, { role: "assistant", text: t("errorGeneric"), failed: true }]);
     }
     setSending(false);
   }
@@ -75,7 +81,7 @@ export default function ChatWidget() {
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? t("closeAria") : t("openAria")}
         aria-expanded={open}
-        className="btn-primary fixed bottom-6 end-6 z-[90] flex h-14 w-14 items-center justify-center !rounded-full !p-0 shadow-[0_14px_28px_-10px_rgba(200,155,74,0.55)] transition-transform hover:scale-105"
+        className="btn-primary fixed bottom-[calc(1.5rem+var(--bar,0px))] end-6 z-[90] flex h-14 w-14 items-center justify-center !rounded-full !p-0 shadow-[0_14px_28px_-10px_rgba(200,155,74,0.55)] transition-transform hover:scale-105"
       >
         {open ? <IconX className="h-6 w-6" aria-hidden="true" /> : <IconChat className="h-6 w-6" aria-hidden="true" />}
       </button>
@@ -85,7 +91,7 @@ export default function ChatWidget() {
           role="dialog"
           aria-modal="false"
           aria-labelledby="chat-widget-title"
-          className="animate-toast-in card fixed bottom-44 end-6 z-[90] flex h-[min(70vh,32rem)] w-[min(92vw,24rem)] flex-col overflow-hidden p-0"
+          className="animate-toast-in card fixed bottom-[calc(11rem+var(--bar,0px))] end-6 z-[90] flex h-[min(70vh,32rem,calc(100dvh_-_12rem_-_var(--bar,0px)))] w-[min(92vw,24rem)] flex-col overflow-hidden p-0"
         >
           <div className="flex items-center gap-3 border-b border-line bg-bg px-5 py-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold-light">
@@ -104,13 +110,23 @@ export default function ChatWidget() {
               {messages.map((m, i) => (
                 <div
                   key={i}
-                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                  className={`max-w-[85%] whitespace-pre-line break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                     m.role === "user"
                       ? "self-end bg-gold-gradient text-white"
                       : "self-start border border-line bg-bg text-ink"
                   }`}
                 >
                   {m.text}
+                  {m.failed && (
+                    <a
+                      href={whatsappHref(ADMIN_WHATSAPP_NUMBER)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 block font-bold text-gold-dark hover:underline"
+                    >
+                      {t("whatsappCta")}
+                    </a>
+                  )}
                 </div>
               ))}
               {sending && (

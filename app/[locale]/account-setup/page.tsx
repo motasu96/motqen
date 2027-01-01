@@ -77,9 +77,9 @@ function AccountSetupForm() {
           <div className="animate-fade-up flex flex-col items-center gap-3 text-center">
             <Logo />
             <h1 className="text-2xl font-extrabold text-ink">{t("title")}</h1>
-            <p className="text-sm text-ink-soft">{t("errorInvalidLink")}</p>
+            <p className="text-sm text-ink-soft">{t("setupLinkInvalid")}</p>
             <Link href="/forgot-password" className="btn-primary w-full">
-              {t("backToLogin")}
+              {t("requestNewLink")}
             </Link>
           </div>
         ) : (

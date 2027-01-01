@@ -48,6 +48,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Required fields are missing" }, { status: 400 });
   }
 
+  // The column holds whole years; a value it rejects would lose the application.
+  const years = Number(yearsExperience);
+  const wholeYears = yearsExperience && Number.isFinite(years) ? Math.max(0, Math.min(70, Math.floor(years))) : null;
+
   let savedToDb = false;
   if (hasSupabase) {
     try {
@@ -58,12 +62,13 @@ export async function POST(req: NextRequest) {
         email,
         gender,
         specialties,
-        years_experience: yearsExperience ? Number(yearsExperience) : null,
+        years_experience: wholeYears,
         ijazah: ijazah || null,
         bio,
         photo_url: photoUrl,
         certificate_path: certificatePath,
       });
+      if (error) console.error("[teacher-application] insert failed", error.message);
       savedToDb = !error;
     } catch {
       savedToDb = false;
