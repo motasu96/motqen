@@ -42,7 +42,7 @@ export const programs: Program[] = [
     title: "الحفظ المتقن",
     short: "حفظ القرآن الكريم بخطة متقنة ومتابعة مستمرة",
     description:
-      "برنامج تفاعلي مصمم لحفظ كتاب الله وفق خطة محكمة تراعي مستوى الطالب، بمتابعة يومية من المعلم واختبارات دورية تضمن رسوخ الحفظ وإتقانه.",
+      "برنامج تفاعلي مصمم لحفظ كتاب الله وفق خطة محكمة تراعي مستوى الطالب، بمتابعة مستمرة من المعلم واختبارات دورية تعين على رسوخ الحفظ وإتقانه.",
     icon: "quran",
     category: "all",
     featured: true,
@@ -52,23 +52,23 @@ export const programs: Program[] = [
     ageGroup: "من 6 سنوات فما فوق",
     features: [
       "خطة حفظ مخصصة لكل طالب",
-      "متابعة يومية من المعلم",
+      "متابعة مستمرة من المعلم",
       "اختبارات ومراجعات دورية",
-      "تقارير مستمرة لأولياء الأمور",
-      "شهادة عند إتمام كل جزء",
+      "تقرير بالتقدّم في حساب الطالب",
+      "شهادات عند إتمام الأجزاء",
     ],
     en: {
       title: "Mastery Memorization",
       short: "Memorize the Holy Quran with a precise plan and continuous follow-up",
       description:
-        "An interactive program designed to memorize the Book of Allah according to a well-structured plan that considers the student's level, with daily teacher follow-up and periodic tests that ensure the memorization is solid and mastered.",
+        "An interactive program designed to memorize the Book of Allah according to a well-structured plan that considers the student's level, with continuous teacher follow-up and periodic tests that help make the memorization solid.",
       ageGroup: "6 years and up",
       features: [
         "A memorization plan tailored to each student",
-        "Daily follow-up from the teacher",
+        "Continuous follow-up from the teacher",
         "Periodic tests and reviews",
-        "Continuous reports for parents",
-        "A certificate upon completing each juz'",
+        "A progress report in the student's account",
+        "Certificates for completed juz'",
       ],
     },
   },
@@ -78,7 +78,7 @@ export const programs: Program[] = [
     title: "التلاوة والتجويد",
     short: "تعلم القراءة الصحيحة وأحكام التجويد",
     description:
-      "برنامج متخصص لتصحيح التلاوة وإتقان أحكام التجويد النظرية والتطبيقية، بإشراف معلمين حاصلين على إجازات معتمدة في القراءات.",
+      "برنامج متخصص لتصحيح التلاوة وإتقان أحكام التجويد النظرية والتطبيقية، مع معلمين متقنين للتلاوة.",
     icon: "tilawa",
     category: "all",
     price: 380,
@@ -141,7 +141,7 @@ export const programs: Program[] = [
       title: "Recitation & Tajweed",
       short: "Learn correct recitation and the rules of Tajweed",
       description:
-        "A specialized program to correct recitation and master the theoretical and practical rules of Tajweed, supervised by teachers holding certified licenses (Ijazahs) in the Quranic readings.",
+        "A specialized program to correct recitation and master the theoretical and practical rules of Tajweed, with teachers skilled in recitation.",
       ageGroup: "All ages",
       features: [
         "Correcting letter articulation points",
@@ -167,7 +167,7 @@ export const programs: Program[] = [
     features: [
       "خطة مراجعة دورية منظمة",
       "إشراف متخصص على التثبيت",
-      "تقارير أداء أسبوعية",
+      "تقرير بالتقدّم في حساب الطالب",
       "مرونة في اختيار المقدار اليومي",
     ],
     en: {
@@ -179,7 +179,7 @@ export const programs: Program[] = [
       features: [
         "An organized periodic review plan",
         "Specialized supervision for retention",
-        "Weekly performance reports",
+        "A progress report in the student's account",
         "Flexibility in choosing the daily amount",
       ],
     },
@@ -188,9 +188,9 @@ export const programs: Program[] = [
     slug: "qiraat-ashr",
     image: "/images/prog-qiraat.png",
     title: "الإجازة بالسند",
-    short: "احصل على إجازة معتمدة بسند متصل إلى النبي ﷺ",
+    short: "اعرض القرآن كاملًا على شيخ مجاز لنيل الإجازة بالسند المتصل إلى النبي ﷺ",
     description:
-      "برنامج مخصص لحفظة القرآن الكريم الراغبين في الحصول على إجازة معتمدة بسند متصل، عبر عرض كامل للقرآن على مشايخ مجازين وفق الضوابط الشرعية المعتبرة لنقل الإسناد.",
+      "برنامج مخصص لحفظة القرآن الكريم الراغبين في الحصول على الإجازة بسند متصل، عبر عرض كامل للقرآن على مشايخ مجازين وفق الضوابط الشرعية المعتبرة لنقل الإسناد.",
     icon: "qiraat",
     category: "adults",
     price: 500,
@@ -199,19 +199,19 @@ export const programs: Program[] = [
     ageGroup: "لحفظة القرآن الكريم",
     features: [
       "عرض كامل للقرآن على مشايخ مجازين",
-      "إجازة معتمدة بسند متصل",
+      "إجازة بسند متصل",
       "مشايخ متخصصون في الإسناد والرواية",
       "مواعيد مرنة تناسب الحفظة",
     ],
     en: {
       title: "Ijazah with Sanad",
-      short: "Earn a certified Ijazah with a connected chain of transmission to the Prophet ﷺ",
+      short: "Recite the whole Quran to a licensed sheikh to earn an Ijazah with a chain connected to the Prophet ﷺ",
       description:
-        "A dedicated program for those who have memorized the Holy Quran and wish to obtain a certified Ijazah with a connected chain of transmission, through a full recitation to licensed sheikhs according to the recognized standards for transmitting the sanad.",
+        "A dedicated program for those who have memorized the Holy Quran and wish to obtain an Ijazah with a connected chain of transmission, through a full recitation to licensed sheikhs according to the recognized standards for transmitting the sanad.",
       ageGroup: "For those who have memorized the Quran",
       features: [
         "A full recitation of the Quran to licensed sheikhs",
-        "A certified Ijazah with a connected chain",
+        "An Ijazah with a connected chain",
         "Sheikhs specialized in isnad and transmission",
         "Flexible timing suited to memorizers",
       ],
@@ -233,8 +233,8 @@ export const programs: Program[] = [
     features: [
       "أساليب تعليمية ممتعة وتفاعلية",
       "معلمون متخصصون في تعليم الأطفال",
-      "شارات وتحفيز مستمر",
-      "تقارير يومية لولي الأمر",
+      "تشجيع وتحفيز مستمر",
+      "تقرير بتقدّم الطفل في حسابه",
     ],
     en: {
       title: "Children's Programs",
@@ -245,8 +245,8 @@ export const programs: Program[] = [
       features: [
         "Fun, interactive teaching methods",
         "Teachers specialized in child education",
-        "Badges and continuous motivation",
-        "Daily reports for parents",
+        "Continuous encouragement",
+        "The child's progress report in their account",
       ],
     },
   },

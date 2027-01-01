@@ -4,8 +4,7 @@ import { Rating } from "@/components/ui";
 
 // Stars only once students have actually reviewed the teacher.
 export function TeacherRating({ stats }: { stats: Teacher["stats"] }) {
-  const t = useTranslations("Teachers");
-  if (stats.rating === null) return <span className="text-xs text-ink-soft">{t("noReviewsTitle")}</span>;
+  if (stats.rating === null) return null;
   return (
     <div className="flex items-center gap-2">
       <Rating value={stats.rating} />

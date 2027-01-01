@@ -6,7 +6,6 @@ import { ReactNode } from "react";
 import Header from "./Header";
 import Footer from "./Footer";
 import PageTransition from "./PageTransition";
-import DonatePopup from "./DonatePopup";
 import ChatWidget from "./ChatWidget";
 import WhatsAppButton from "./WhatsAppButton";
 
@@ -44,7 +43,6 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
         <PageTransition pathname={pathname}>{children}</PageTransition>
       </main>
       <Footer />
-      <DonatePopup />
       <ChatWidget />
       <WhatsAppButton />
     </>
