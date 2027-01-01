@@ -25,9 +25,14 @@ const config: Config = {
           soft: withAlpha("--color-ink-soft"),
         },
         line: withAlpha("--color-line"),
+        // Tinted section ground, the dark band, and gold text on that band.
+        soft: withAlpha("--color-soft"),
+        deep: withAlpha("--color-deep"),
+        glow: withAlpha("--color-glow"),
+        btn: withAlpha("--color-btn"),
       },
       fontFamily: {
-        sans: ["var(--font-tajawal)", "Tajawal", "sans-serif"],
+        sans: ["var(--font-site)", "sans-serif"],
       },
       borderRadius: {
         card: "20px",

@@ -18,8 +18,8 @@ export default function Header() {
     { href: "/", label: t("home") },
     { href: "/about", label: t("about") },
     { href: "/programs", label: t("programs") },
-    { href: "/pricing", label: t("pricing") },
     { href: "/teachers", label: t("teachers") },
+    { href: "/pricing", label: t("pricing") },
     { href: "/articles", label: t("articles") },
     { href: "/contact", label: t("contact") },
   ];
@@ -38,7 +38,7 @@ export default function Header() {
   }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line/70 bg-bg/90 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-line bg-bg/95 backdrop-blur">
       <div className="container-page flex h-20 items-center justify-between gap-4">
         <Link href="/" className="shrink-0">
           <Logo />
@@ -51,7 +51,7 @@ export default function Header() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`text-sm font-medium transition-colors ${
+                className={`text-[15px] font-medium transition-colors ${
                   active ? "text-gold-dark" : "text-ink hover:text-gold-dark"
                 }`}
               >
@@ -61,13 +61,12 @@ export default function Header() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-3 xl:flex">
-          <AccentPicker className="h-9 w-9" />
+        <div className="hidden items-center gap-5 xl:flex">
           <ThemeToggle className="h-9 w-9" />
           <LocaleSwitcher />
           <Link
             href="/donate"
-            className="inline-flex items-center gap-1.5 rounded-pill border border-gold/40 bg-gold-light px-4 py-2 text-sm font-bold text-gold-dark transition-colors hover:bg-gold/20"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-gold-dark hover:underline"
           >
             <IconHeart className="h-4 w-4" aria-hidden="true" />
             {t("donate")}
@@ -80,6 +79,9 @@ export default function Header() {
           </Link>
         </div>
 
+        <Link href="/signup" className="btn-primary ms-auto px-4 py-2 xl:hidden">
+          {t("signup")}
+        </Link>
         <button
           aria-label={open ? t("closeMenu") : t("openMenu")}
           aria-expanded={open}
@@ -115,7 +117,7 @@ export default function Header() {
               <Link
                 href="/donate"
                 onClick={() => setOpen(false)}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-pill border border-gold/40 bg-gold-light px-4 py-2.5 text-sm font-bold text-gold-dark"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-[10px] border border-gold/40 bg-gold-light px-4 py-2.5 text-sm font-bold text-gold-dark"
               >
                 <IconHeart className="h-4 w-4" aria-hidden="true" />
                 {t("donate")}

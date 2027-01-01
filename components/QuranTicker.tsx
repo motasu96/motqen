@@ -18,10 +18,10 @@ export default function QuranTicker() {
   const quote = quranQuotes[index];
 
   return (
-    <div className="flex items-center justify-center rounded-2xl border border-line bg-bg px-5 py-4 text-center">
-      <div key={index} className="animate-fade-up flex min-h-[3.5rem] flex-col items-center justify-center gap-1.5">
-        <p className="max-w-2xl text-sm font-bold leading-relaxed text-ink sm:text-base">{quote.text}</p>
-        <span className="text-xs font-medium text-gold-dark">{quote.source}</span>
+    <div dir="rtl" lang="ar" className="flex min-h-[7.5rem] items-center justify-center px-5 py-4 text-center sm:min-h-[5.5rem]">
+      <div key={index} className="animate-fade-up flex flex-col items-center gap-1">
+        <p className="max-w-4xl text-lg font-semibold leading-relaxed text-ink">{quote.text}</p>
+        <span className="text-sm font-medium text-gold-dark">{quote.source}</span>
       </div>
     </div>
   );

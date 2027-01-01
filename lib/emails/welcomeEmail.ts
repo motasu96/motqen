@@ -23,8 +23,8 @@ export function buildWelcomeEmail(name: string, locale: "ar" | "en") {
   const eyebrow = isArabic ? "مرحبًا بك" : "Welcome";
   const greeting = isArabic ? `أهلًا ${name}،` : `Hi ${name},`;
   const body = isArabic
-    ? "تم تأكيد تسجيلك بنجاح في مقرأة متقن. فريقنا من المعلمين والمعلمات المجازين جاهز لمرافقتك في رحلة تعلم القرآن الكريم بإتقان وتدبر."
-    : "Your registration with Motqen Quran Academy has been confirmed. Our team of certified teachers is ready to accompany you on your journey of learning the Holy Quran with mastery and reflection.";
+    ? "تم تأكيد تسجيلك بنجاح في مقرأة متقن. معلمونا جاهزون لمرافقتك في رحلة تعلم القرآن الكريم بإتقان وتدبر."
+    : "Your registration with Motqen Quran Academy has been confirmed. Our teachers are ready to accompany you on your journey of learning the Holy Quran with mastery and reflection.";
   const ctaLabel = isArabic ? "الذهاب إلى لوحتي" : "Go to my dashboard";
   const ctaUrl = isArabic ? `${SITE_URL}/dashboard/student` : `${SITE_URL}/en/dashboard/student`;
   const footerRights = isArabic ? "جميع الحقوق محفوظة" : "All rights reserved";

@@ -81,7 +81,7 @@ function ArticleDetailContent({ article }: { article: ArticleRow }) {
         <span className="badge">{t(CATEGORY_KEYS[article.category])}</span>
         <h1 className="mt-4 text-2xl font-extrabold leading-snug text-ink sm:text-3xl">{title}</h1>
         <p className="mt-3 text-sm text-ink-soft">
-          {article.created_at.slice(0, 10)} · {readMinutesOf(content)} {t("readMinutes")}
+          {article.created_at.slice(0, 10)} · {t("readMinutes", { count: readMinutesOf(content) })}
         </p>
 
         <div className="mt-8 flex flex-col gap-5">

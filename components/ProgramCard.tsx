@@ -10,29 +10,28 @@ export default function ProgramCard({ program }: { program: Program }) {
   const p = localize(program, locale);
 
   return (
-    <div className="card-interactive relative flex flex-col gap-4 p-6">
+    <div className="group relative flex flex-col gap-4">
       {program.featured && (
-        <span className="badge absolute right-9 top-9 z-10">{t("mostRequested")}</span>
+        <span className="badge absolute start-3 top-3 z-10">{t("mostRequested")}</span>
       )}
-      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl">
+      <div className="relative aspect-[3/2] overflow-hidden rounded-2xl">
         <Image
           src={program.image}
           alt={p.title}
           fill
           sizes="(min-width: 1024px) 380px, 90vw"
-          className="object-cover"
+          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
       </div>
       <div className="flex flex-col gap-1.5">
-        <h3 className="text-lg font-extrabold text-ink">{p.title}</h3>
-        <p className="text-sm leading-relaxed text-ink-soft">{p.short}</p>
+        <h3 className="text-xl font-bold text-ink">{p.title}</h3>
+        <p className="text-base leading-relaxed text-ink-soft">{p.short}</p>
       </div>
       <Link
         href={`/programs/${program.slug}`}
-        className="mt-auto flex items-center gap-1.5 text-sm font-bold text-gold-dark hover:gap-2.5 transition-all"
+        className="text-base font-semibold text-gold-dark hover:underline"
       >
         {t("viewDetails")}
-        <span aria-hidden>‹</span>
       </Link>
     </div>
   );

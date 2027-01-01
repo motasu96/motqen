@@ -4,16 +4,18 @@
 
 @layer base {
   :root {
-    --color-bg: 251 247 238;
+    --color-bg: 255 253 248;
     --color-card: 255 255 255;
     --color-gold: 200 155 74;
-    --color-gold-dark: 168 122 55;
+    --color-gold-dark: 148 103 40;
     --color-gold-light: 241 227 196;
-    --color-ink: 46 36 24;
-    /* Slightly darkened from the design spec's #8A7F70 to clear WCAG AA
-       text contrast (4.5:1) on white cards — visually indistinguishable. */
-    --color-ink-soft: 127 117 103;
-    --color-line: 237 227 205;
+    --color-ink: 43 33 23;
+    --color-ink-soft: 109 97 82;
+    --color-line: 233 223 201;
+    --color-soft: 246 239 223;
+    --color-deep: 43 33 23;
+    --color-glow: 217 179 108;
+    --color-btn: var(--color-gold-dark);
     --shadow-soft: 0 20px 44px -24px rgba(120, 90, 40, 0.3);
     color-scheme: light;
   }
@@ -27,6 +29,9 @@
     --color-ink: 240 234 222;
     --color-ink-soft: 168 157 140;
     --color-line: 56 47 35;
+    --color-soft: 30 25 18;
+    --color-deep: 13 10 7;
+    --color-btn: 148 103 40;
     --shadow-soft: 0 20px 44px -24px rgba(0, 0, 0, 0.55);
     color-scheme: dark;
   }
@@ -35,6 +40,10 @@
      AccentPicker), layered on top of the base gold palette above. Only the
      accent-related variables change; background/ink/line stay the site's
      own tokens so the rest of the design system keeps its contrast. */
+  [data-accent] {
+    --color-soft: var(--color-gold-light);
+    --color-deep: var(--color-btn);
+  }
   [data-accent="visual-blue"] {
     --color-bg: 238 245 234;
     --color-gold: 0 201 150;
@@ -42,6 +51,7 @@
     --color-gold-light: 201 238 220;
   }
   .dark[data-accent="visual-blue"] {
+    --color-btn: 0 61 77;
     --color-bg: 21 27 21;
     --color-gold: 0 201 150;
     --color-gold-dark: 0 201 150;
@@ -55,6 +65,7 @@
     --color-gold-light: 217 219 218;
   }
   .dark[data-accent="compass"] {
+    --color-btn: 5 107 59;
     --color-bg: 25 22 20;
     --color-gold: 81 107 139;
     --color-gold-dark: 81 107 139;
@@ -68,6 +79,7 @@
     --color-gold-light: 241 228 204;
   }
   .dark[data-accent="coffee-gold"] {
+    --color-btn: 85 64 35;
     --color-bg: 31 25 17;
     --color-gold: 201 152 70;
     --color-gold-dark: 201 152 70;
@@ -81,6 +93,7 @@
     --color-gold-light: 231 246 230;
   }
   .dark[data-accent="harvey"] {
+    --color-btn: 31 64 55;
     --color-bg: 29 29 23;
     --color-gold: 153 242 200;
     --color-gold-dark: 153 242 200;
@@ -90,10 +103,11 @@
   [data-accent="metapolis"] {
     --color-bg: 251 241 228;
     --color-gold: 244 121 31;
-    --color-gold-dark: 101 153 153;
+    --color-gold-dark: 70 115 115;
     --color-gold-light: 250 222 197;
   }
   .dark[data-accent="metapolis"] {
+    --color-btn: 70 115 115;
     --color-bg: 33 23 15;
     --color-gold: 244 121 31;
     --color-gold-dark: 244 121 31;
@@ -107,6 +121,7 @@
     --color-gold-light: 245 238 223;
   }
   .dark[data-accent="sand-to-blue"] {
+    --color-btn: 62 81 81;
     --color-bg: 32 27 22;
     --color-gold: 222 203 164;
     --color-gold-dark: 222 203 164;
@@ -150,11 +165,10 @@
     @apply block h-2 w-2 rounded-full bg-gold;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-pill px-6 py-3 text-sm font-bold transition-all duration-200 whitespace-nowrap active:scale-[0.97];
+    @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-6 py-3 text-sm font-semibold transition-all duration-200 whitespace-nowrap active:scale-[0.97];
   }
   .btn-primary {
-    @apply btn bg-gold-gradient text-white shadow-soft hover:brightness-105 active:brightness-95;
-    text-shadow: 0 1px 2px rgba(46, 36, 24, 0.35);
+    @apply btn bg-btn text-white hover:brightness-110 active:brightness-95;
   }
   .btn-outline {
     @apply btn border border-line bg-card text-ink hover:border-gold hover:text-gold-dark;
@@ -163,10 +177,10 @@
     @apply btn text-ink hover:text-gold-dark;
   }
   .card {
-    @apply rounded-card-lg border border-line bg-card shadow-soft transition-shadow duration-200;
+    @apply rounded-2xl border border-line bg-card transition-shadow duration-200;
   }
   .card-interactive {
-    @apply card transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_28px_54px_-24px_rgba(120,90,40,0.38)] dark:hover:shadow-[0_28px_54px_-24px_rgba(0,0,0,0.6)];
+    @apply card transition-all duration-200 hover:border-gold hover:shadow-soft;
   }
   .badge {
     @apply inline-flex items-center gap-1.5 rounded-pill bg-gold-light px-3 py-1 text-xs font-bold text-gold-dark;
@@ -175,7 +189,15 @@
     @apply mx-auto w-full max-w-7xl px-5 sm:px-8;
   }
   .section {
-    @apply py-14 sm:py-20;
+    @apply py-16 sm:py-24;
+  }
+  /* The mihrab shape around the teachers' photos on the home page. */
+  .arch {
+    clip-path: url(#arch);
+  }
+  .star-pattern {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%23D9B36C' stroke-opacity='.13'%3E%3Cpath d='M34.5 34.5h51v51h-51zM60 24 96 60 60 96 24 60ZM60 0V24M60 96V120M0 60H24M96 60H120M34.5 34.5 0 0M85.5 34.5 120 0M34.5 85.5 0 120M85.5 85.5 120 120'/%3E%3C/svg%3E");
+    background-position: center;
   }
   .input {
     @apply w-full rounded-2xl border border-line bg-card px-4 py-3 text-sm text-ink placeholder:text-ink-soft/70 outline-none transition focus:border-gold focus:ring-2 focus:ring-gold-light;

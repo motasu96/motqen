@@ -1,166 +1,184 @@
 import Image from "next/image";
+import { createClient } from "@supabase/supabase-js";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { openPrograms } from "@/data/programs";
 import ProgramCard from "@/components/ProgramCard";
-import { Eyebrow, SectionHeading } from "@/components/ui";
 import QuranTicker from "@/components/QuranTicker";
-import {
-  IconAward,
-  IconEye,
-  IconHeart,
-  IconPlay,
-  IconShield,
-  IconCalendar,
-  IconTeacherBadge,
-  IconTarget,
-} from "@/components/icons";
-import RamadanBanner from "@/components/RamadanBanner";
+import { SectionHeading } from "@/components/ui";
+import { localize } from "@/lib/localize";
+import { getActiveTeachers } from "@/lib/supabase/teachers";
 
-// Rebuilt daily so the Ramadan banner goes away on its own.
+// Rebuilt daily so the Ramadan strip goes away on its own and new teachers
+// show up.
 export const revalidate = 86400;
+
+// Ijazah is the one program left to the programs page.
+const HOME_PROGRAMS = openPrograms.filter((p) => p.slug !== "qiraat-ashr").slice(0, 4);
+
+// Only teachers with a photo and a bio. Read without cookies, so the page
+// stays static.
+async function loadTeachers() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return [];
+  try {
+    const teachers = await getActiveTeachers(createClient(url, key, { auth: { persistSession: false } }));
+    return teachers.filter((t) => t.avatarUrl !== "/icon.png" && t.bio).slice(0, 3);
+  } catch {
+    return [];
+  }
+}
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("Home");
+  const teachers = await loadTeachers();
 
-  const FEATURES = [
-    { icon: IconShield, title: t("feature1Title"), desc: t("feature1Desc") },
-    { icon: IconCalendar, title: t("feature2Title"), desc: t("feature2Desc") },
-    { icon: IconTeacherBadge, title: t("feature3Title"), desc: t("feature3Desc") },
-    { icon: IconPlay, title: t("feature4Title"), desc: t("feature4Desc") },
+  const FACTS = [
+    { title: t("fact1Title"), desc: t("fact1Desc") },
+    { title: t("fact2Title"), desc: t("fact2Desc") },
+    { title: t("fact3Title"), desc: t("fact3Desc") },
   ];
-
-  const HERO_BADGES = [
-    { ...FEATURES[3], position: "right-3 top-3 sm:right-6 sm:top-6" },
-    { ...FEATURES[0], position: "left-3 top-3 sm:left-6 sm:top-6" },
-    { ...FEATURES[2], position: "right-3 bottom-3 sm:right-6 sm:bottom-6" },
-    { ...FEATURES[1], position: "left-3 bottom-3 sm:left-6 sm:bottom-6" },
+  const STEPS = [
+    { title: t("step1Title"), desc: t("step1Desc") },
+    { title: t("step2Title"), desc: t("step2Desc") },
+    { title: t("step3Title"), desc: t("step3Desc") },
   ];
-
-  const VALUES = [
-    { icon: IconTarget, title: t("value1Title"), desc: t("value1Desc") },
-    { icon: IconEye, title: t("value2Title"), desc: t("value2Desc") },
-    { icon: IconHeart, title: t("value3Title"), desc: t("value3Desc") },
-    { icon: IconAward, title: t("value4Title"), desc: t("value4Desc") },
-  ];
+  const number = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en");
 
   return (
     <>
+      {/* Verses and hadiths */}
+      <section className="border-b border-line bg-card">
+        <QuranTicker />
+      </section>
+
       {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="container-page relative pt-6 sm:pt-8">
-          <QuranTicker />
-        </div>
-        <div className="container-page relative grid grid-cols-2 items-center gap-3 pb-10 pt-4 sm:gap-6 sm:pb-14 sm:pt-6 md:gap-10 lg:gap-12 lg:pb-20 lg:pt-8">
-          <div className="animate-fade-up order-1 flex flex-col items-start gap-2 sm:gap-4 lg:gap-6">
-            <Eyebrow>{t("eyebrow")}</Eyebrow>
-            <h1 className="text-lg font-extrabold leading-[1.2] text-ink sm:text-2xl md:text-4xl lg:text-6xl lg:leading-[1.25]">
+      <section className="bg-soft">
+        <div className="container-page grid items-end gap-8 pt-10 md:grid-cols-[5fr_6fr] md:gap-8 md:pt-12 lg:grid-cols-[4fr_6fr] lg:pt-14">
+          <div className="self-center md:pb-12 lg:pb-14">
+            <h1
+              className={`font-bold text-ink ${
+                locale === "en"
+                  ? "text-4xl leading-tight lg:text-5xl lg:leading-tight"
+                  : "text-[44px] leading-[1.3] lg:text-6xl lg:leading-[1.3] xl:text-7xl xl:leading-[1.3]"
+              }`}
+            >
               {t("titleLine1")}
               <br />
-              {t("titleLine2Before")}
-              <span className="text-gold-dark">{t("titleLine2Gold")}</span>
+              {t("titleLine2")}
             </h1>
-            <p className="text-xs leading-relaxed text-ink-soft sm:max-w-lg sm:text-base lg:text-lg">{t("description")}</p>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-              <Link href="/signup" className="btn-primary px-3 py-1.5 text-xs sm:px-6 sm:py-3 sm:text-sm">
-                {t("ctaStart")} ‹
+            <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink-soft lg:text-xl lg:leading-relaxed">{t("description")}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+              <Link href="/signup" className="btn-primary px-8 py-3.5 text-lg">
+                {t("ctaStart")}
               </Link>
-              <Link href="/programs" className="btn-outline px-3 py-1.5 text-xs sm:px-6 sm:py-3 sm:text-sm">
-                <IconPlay className="h-3 w-3 sm:h-4 sm:w-4" />
+              <Link href="/programs" className="border-b-2 border-gold pb-0.5 text-lg font-semibold text-ink hover:text-gold-dark">
                 {t("ctaExplore")}
               </Link>
             </div>
-            <div className="flex items-center gap-2 pt-1 sm:gap-3 sm:pt-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gold-light sm:h-12 sm:w-12">
-                <IconAward className="h-4 w-4 text-gold-dark sm:h-6 sm:w-6" />
-              </div>
-              <span className="text-[11px] font-bold text-ink-soft sm:text-sm">{t("certifiedBadge")}</span>
-            </div>
           </div>
 
-          <div className="order-2 flex justify-center">
-            <div className="relative w-full max-w-xl aspect-[2000/1068]">
-              <Image
-                src="/images/hero-illustration-new.png"
-                alt={t("heroImageAlt")}
-                fill
-                priority
-                sizes="(min-width: 1024px) 576px, 45vw"
-                className="object-contain"
-              />
-              {HERO_BADGES.map((b, i) => (
-                <div
-                  key={b.title}
-                  style={{ animationDelay: `${i * 0.5}s` }}
-                  className={`animate-float absolute hidden lg:block ${b.position}`}
-                >
-                  <div className="group flex max-w-[150px] cursor-default items-center gap-2 rounded-2xl border border-line bg-card px-3 py-2 shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:scale-105 hover:border-gold/50 hover:shadow-[0_20px_36px_-16px_rgba(200,155,74,0.45)]">
-                    <b.icon className="h-5 w-5 shrink-0 text-gold-dark transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" aria-hidden="true" />
-                    <span className="text-xs font-bold leading-tight text-ink">{b.title}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <Image
+            src="/images/hero-illustration-new.png"
+            alt={t("heroImageAlt")}
+            width={2000}
+            height={1068}
+            priority
+            sizes="(min-width: 768px) 700px, 92vw"
+            className="h-auto w-full"
+          />
         </div>
       </section>
 
-      {/* Features */}
-      <section className="container-page pb-6">
-        <div className="card grid grid-cols-2 gap-6 p-6 sm:p-8 md:grid-cols-4">
-          {FEATURES.map((f) => (
-            <div key={f.title} className="flex flex-col items-center gap-3 text-center sm:items-start sm:text-start">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gold-light">
-                <f.icon className="h-6 w-6 text-gold-dark" />
-              </div>
-              <h3 className="text-sm font-extrabold text-ink">{f.title}</h3>
-              <p className="text-xs leading-relaxed text-ink-soft">{f.desc}</p>
+      {/* Facts */}
+      <section className="bg-deep">
+        <div className="container-page grid divide-y divide-white/15 py-3 text-center md:grid-cols-3 md:divide-y-0 md:py-8">
+          {FACTS.map((f) => (
+            <div key={f.title} className="px-4 py-4 md:py-1">
+              <h2 className="text-xl font-bold text-glow lg:text-2xl">{f.title}</h2>
+              <p className="mt-1 text-white/85">{f.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <div className="container-page">
-        <RamadanBanner href="/ramadan" />
-      </div>
-
       {/* Programs */}
       <section className="section">
         <div className="container-page">
-          <SectionHeading eyebrow={t("programsEyebrow")} title={t("programsTitle")} />
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {openPrograms.slice(0, 6).map((p) => (
+          <SectionHeading align="start" title={t("programsTitle")} desc={t("programsDesc")} />
+          <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            {HOME_PROGRAMS.map((p) => (
               <ProgramCard key={p.slug} program={p} />
             ))}
           </div>
+          <Link href="/programs" className="btn-outline mt-12">
+            {t("allPrograms")}
+          </Link>
         </div>
       </section>
 
-      {/* Quote */}
-      <section className="section">
+      {/* How to start */}
+      <section className="section bg-soft">
         <div className="container-page">
-          <div className="mb-12 flex flex-col items-center gap-4 text-center">
-            <svg viewBox="0 0 40 32" className="h-10 w-10 text-gold-light" fill="currentColor">
-              <path d="M0 20C0 9 8 2 18 0l2 5C13 7 9 11 8 16h10v16H0V20Zm22 0C22 9 30 2 40 0l2 5c-7 2-11 6-12 11h10v16H22V20Z" />
-            </svg>
-            <p className="max-w-2xl text-xl font-extrabold leading-relaxed text-ink sm:text-2xl">{t("quote")}</p>
-            <span className="text-sm text-ink-soft">— {t("quoteSource")}</span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {VALUES.map((v) => (
-              <div key={v.title} className="card flex flex-col items-center gap-3 p-6 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gold-light">
-                  <v.icon className="h-7 w-7 text-gold-dark" />
-                </div>
-                <h3 className="text-base font-extrabold text-ink">{v.title}</h3>
-                <p className="text-sm leading-relaxed text-ink-soft">{v.desc}</p>
-              </div>
+          <SectionHeading align="start" title={t("howTitle")} />
+          <ol className="grid gap-8 md:grid-cols-3 md:gap-10">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="border-t-2 border-gold pt-5">
+                <span className="text-4xl font-bold text-gold-dark" aria-hidden="true">
+                  {number.format(i + 1)}
+                </span>
+                <h3 className="mt-2 text-2xl font-bold text-ink">{s.title}</h3>
+                <p className="mt-1 text-lg text-ink-soft">{s.desc}</p>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
+      </section>
+
+      {/* Teachers */}
+      {teachers.length > 0 && (
+        <section className="section">
+          <svg width="0" height="0" className="absolute" aria-hidden="true">
+            <clipPath id="arch" clipPathUnits="objectBoundingBox">
+              <path d="M0 1V.42C0 .25 .2 .17 .36 .1C.43 .07 .48 .035 .5 0C.52 .035 .57 .07 .64 .1C.8 .17 1 .25 1 .42V1Z" />
+            </clipPath>
+          </svg>
+          <div className="container-page">
+            <SectionHeading align="start" title={t("teachersTitle")} desc={t("teachersDesc")} />
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {teachers.map((teacher) => {
+                const te = localize(teacher, locale);
+                return (
+                  <Link key={teacher.slug} href={`/teachers/${teacher.slug}`} className="card-interactive flex items-center gap-5 p-6">
+                    <span className="arch relative h-28 w-24 shrink-0 bg-soft">
+                      <Image src={teacher.avatarUrl} alt="" fill sizes="96px" className="object-cover" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-xl font-bold text-ink">{te.name}</span>
+                      <span className="block text-gold-dark">{te.title}</span>
+                      <span className="mt-1 line-clamp-2 text-ink-soft">{te.bio}</span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+            <Link href="/teachers" className="btn-outline mt-12">
+              {t("allTeachers")}
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {/* Quote */}
+      <section className="star-pattern bg-deep px-5 py-20 text-center sm:py-24">
+        <p className="mx-auto max-w-4xl text-4xl font-bold leading-relaxed text-white sm:text-5xl sm:leading-relaxed">{t("quote")}</p>
+        <p className="mt-2 text-lg text-glow">{t("quoteSource")}</p>
+        <Link href="/signup" className="btn mt-8 bg-glow px-8 py-3.5 text-lg text-[#2B2117] hover:brightness-105">
+          {t("ctaStart")}
+        </Link>
       </section>
     </>
   );

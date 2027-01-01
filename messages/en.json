@@ -1,7 +1,7 @@
 {
   "Site": {
     "title": "Motqen | Quran Academy",
-    "description": "An online learning platform specialized in remote Quran education, supervised by a select group of qualified teachers.",
+    "description": "An online platform for learning the Quran remotely with qualified teachers.",
     "siteName": "Motqen",
     "ogLocale": "en_US"
   },
@@ -24,7 +24,7 @@
     "terms": "Terms of Use"
   },
   "Footer": {
-    "description": "An online learning platform specialized in remote Quran education, supervised by a select group of qualified teachers, in a safe and motivating learning environment.",
+    "description": "An online platform for learning the Quran remotely with qualified teachers, in a safe and motivating environment.",
     "quickLinks": "Quick Links",
     "importantPages": "Important Pages",
     "contactUs": "Contact Us",
@@ -34,41 +34,39 @@
     "rights": "All rights reserved"
   },
   "Home": {
-    "eyebrow": "Motqen Quran Academy — where the Quran becomes your lifelong companion",
     "titleLine1": "Learn the Quran",
-    "titleLine2Before": "with Mastery and ",
-    "titleLine2Gold": "Reflection",
-    "description": "An online learning platform specialized in remote Quran education, supervised by a select group of qualified teachers.",
-    "ctaStart": "Start Your Journey",
-    "ctaExplore": "Explore Programs",
-    "certifiedBadge": "Certificates with a verification code",
-    "heroImageAlt": "A copy of the Quran placed on a wooden stand in front of a mihrab",
-    "feature1Title": "Safe Learning Environment",
-    "feature1Desc": "A motivating and safe learning environment for everyone",
-    "feature2Title": "Flexible Learning",
-    "feature2Desc": "Choose the time and place that suits your learning",
-    "feature3Title": "Masterful Teachers",
-    "feature3Desc": "A select group of religiously qualified teachers",
-    "feature4Title": "Interactive Teaching",
-    "feature4Desc": "Live, interactive sessions with your teacher",
-    "programsEyebrow": "Our Programs",
-    "programsTitle": "Diverse programs for every age and level",
+    "description": "An online Quran school with qualified teachers, for adults and children.",
+    "ctaStart": "Start free",
+    "ctaExplore": "Explore programs",
+    "heroImageAlt": "A Quran teacher giving a live lesson to a student on a laptop",
+    "programsTitle": "Our programs",
     "quote": "The best among you are those who learn the Quran and teach it",
     "quoteSource": "Narrated by Al-Bukhari",
-    "value1Title": "Our Goal",
-    "value1Desc": "Mastery for every Muslim to learn the Quran with ease and reflection.",
-    "value2Title": "Our Vision",
-    "value2Desc": "To be the world's leading platform in Quran education.",
-    "value3Title": "Our Mission",
-    "value3Desc": "Spreading and teaching the Quran with mastery and ease for all Muslims.",
-    "value4Title": "Our Values",
-    "value4Desc": "Sincerity, mastery, trustworthiness, and professionalism in every session."
+    "titleLine2": "with mastery and reflection",
+    "fact1Title": "Free group circles",
+    "fact1Desc": "Recite to a teacher",
+    "fact2Title": "First private lesson free",
+    "fact2Desc": "Try before you subscribe",
+    "fact3Title": "Certificates",
+    "fact3Desc": "With a code anyone can verify",
+    "programsDesc": "Choose what suits your age and level.",
+    "allPrograms": "All programs",
+    "howTitle": "How to start",
+    "step1Title": "Create your account",
+    "step1Desc": "Enter your details and choose a program.",
+    "step2Title": "Book a trial lesson",
+    "step2Desc": "Your first private lesson is free, with the teacher you choose.",
+    "step3Title": "Start learning",
+    "step3Desc": "Join a free circle, or continue with private lessons.",
+    "teachersTitle": "Meet your teachers",
+    "teachersDesc": "Choose the teacher who suits you.",
+    "allTeachers": "All teachers"
   },
   "About": {
     "metaTitle": "About Motqen | Motqen",
     "eyebrow": "About Motqen",
     "title": "An online learning platform specialized in remote Quran education",
-    "description": "Motqen Quran Academy was launched to make learning the Quran easier for Muslim men and women everywhere, through a modern online platform that combines religious discipline with flexibility in learning, supervised by a select group of teachers licensed with a connected chain of transmission, in a safe and motivating educational environment suited to all ages and levels.",
+    "description": "Motqen is an online platform that makes learning the Quran easier for Muslims everywhere. It combines religious discipline with flexible learning, with qualified teachers and a safe, motivating environment for different ages and levels.",
     "imageAlt": "A teacher giving a remote memorization session via computer",
     "visionTitle": "Our Vision",
     "visionDesc": "To be the world's leading platform in Quran education for Muslims everywhere.",
@@ -104,7 +102,7 @@
     "metaTitle": "Donate | Motqen",
     "eyebrow": "Support Our Mission",
     "title": "Group circles are completely free — your donation keeps them that way",
-    "description": "Motqen offers its group circles free to every student who wants to learn the Quran. Your support lets us keep going, cover teachers' wages, and sponsor students who can't afford private-lesson fees.",
+    "description": "Motqen offers its group circles free to everyone who wants to learn the Quran. Your support helps us keep going, pay teachers, and sponsor students who can't afford private-lesson fees.",
     "tiersTitle": "Where does your donation go?",
     "typeIndividual": "Individual — student and teacher only",
     "typeGroup": "Group — student and a group of peers",
@@ -128,16 +126,16 @@
     "tier4Title": "A full group circle",
     "tier4Desc": "Funds an entire group circle of students learning together with their teacher, four sessions a week.",
     "tier4Type": "group",
-    "popularBadge": "Most impactful",
+    "popularBadge": "Suggested",
     "whyTitle": "Why support Motqen?",
     "reason1Title": "Direct impact",
-    "reason1Desc": "Your donation goes straight to funding student sessions, with no middlemen or admin fees.",
+    "reason1Desc": "Your donation goes to keeping the free circles running and sponsoring students in private lessons.",
     "reason2Title": "Ongoing charity",
     "reason2Desc": "Knowledge that keeps giving — you're a partner in every verse a student learns because of you.",
-    "reason3Title": "Full transparency",
-    "reason3Desc": "We'll send you periodic reports on how many students your support has reached.",
+    "reason3Title": "Openness",
+    "reason3Desc": "Write to us at any time to learn how your support was used.",
     "formTitle": "Express your interest in donating",
-    "formNote": "Donate now with crypto (USDT, BTC and 300+ coins), or send your donation interest and our team will reach out to complete it through official channels.",
+    "formNote": "Donate now with crypto (USDT, BTC and others), or send your donation interest and we'll contact you to complete it.",
     "nameLabel": "Full Name",
     "namePlaceholder": "Enter your name",
     "emailLabel": "Email",
@@ -151,7 +149,7 @@
     "submit": "Send my donation interest",
     "toastSuccess": "Thank you — we've received your donation interest, our team will contact you soon.",
     "successTitle": "May God reward you",
-    "successDesc": "We've received your donation interest. Our team will contact you to complete the process through official channels.",
+    "successDesc": "We received your donation interest and will contact you to complete it.",
     "donateAgain": "Send another request",
     "bankTitle": "Direct bank transfer",
     "bankDesc": "You can also donate directly via bank transfer — we'll send you the full details after you submit the form.",
@@ -251,11 +249,11 @@
     "typeMaleTitle": "Student",
     "typeMaleDesc": "For men and boys",
     "typeFemaleTitle": "Student (female)",
-    "typeFemaleDesc": "For women and girls",
+    "typeFemaleDesc": "Opens once women teachers join",
     "ageLabel": "How old are you?",
     "agePlaceholder": "Enter your age",
-    "girlsClosed": "Sign-up for girls will open once women teachers join our team.",
-    "girlsClosedCta": "Message us and we'll let you know",
+    "femaleClosed": "Sign-up for women and girls will open once women teachers join our team.",
+    "femaleClosedCta": "Message us and we'll let you know",
     "guardianPhoneLabel": "Parent or guardian's mobile number",
     "errorAge": "Please enter your age",
     "ageGroupChildHint": "Your registration will be classified under the appropriate children's programs.",
@@ -356,12 +354,12 @@
   "Programs": {
     "metaTitle": "Educational Programs | Motqen",
     "title": "Educational Programs",
-    "description": "Choose the right program and start your journey in learning the Holy Quran under the supervision of a select group of teachers.",
+    "description": "Choose the right program and start learning the Holy Quran with qualified teachers.",
     "filterAll": "All",
     "filterChildren": "For Children",
     "filterAdults": "For Adults",
     "filterWomen": "For Women",
-    "mostRequested": "Most Requested",
+    "mostRequested": "Our core program",
     "viewDetails": "View Details",
     "freeTitle": "Group circles are completely free",
     "freeDesc": "Private lessons are paid — contact us for the price and payment methods.",
@@ -381,9 +379,9 @@
   "Teachers": {
     "metaTitle": "Teachers | Motqen",
     "title": "Our Teachers",
-    "description": "A select group of religiously qualified teachers with a connected chain of transmission (Ijazah).",
+    "description": "Meet our teachers, their specialties and their available times.",
     "noTeachersTitle": "No teachers yet",
-    "noTeachersDesc": "We're working on bringing in a select group of qualified teachers, check back soon.",
+    "noTeachersDesc": "Available teachers will be announced soon.",
     "studentsSuffix": "students",
     "yearsSuffix": "years experience",
     "bookSession": "Book a Session",
@@ -462,7 +460,7 @@
     "catTajweed": "Tajweed",
     "catTarbiya": "Parenting",
     "catGeneral": "General",
-    "readMinutes": "min read",
+    "readMinutes": "{count} min read",
     "readMore": "Read more"
   },
   "Breadcrumb": {
@@ -1346,62 +1344,75 @@
     "metaTitle": "Privacy Policy | Motqen",
     "eyebrow": "Privacy Policy",
     "title": "How we handle your data",
-    "lastUpdated": "Last updated: September 19, 2026",
-    "intro": "Motqen is an online educational initiative for teaching the Quran remotely, currently run independently by its founder in a personal capacity while formal legal registration is being completed. This page explains how we collect, use, and protect your data when you use motqen.site and its services.",
+    "lastUpdated": "Last updated: January 2, 2027",
+    "intro": "Motqen is an initiative for teaching the Quran remotely, run by its founder in a personal capacity until its formal registration as a legal entity is complete. This page explains what data we collect on motqen.site and in the Motqen app, why, and who we share it with.",
     "sections": [
       {
         "title": "Data we collect",
         "body": [
-          "We only collect data you provide directly: when you sign up (name and email), fill out the contact form (name, phone number, email, and message), or submit the donation interest form (name, email, and suggested amount).",
-          "We never collect payment or bank card details through the website, since donations are currently coordinated manually rather than through an online payment gateway."
+          "When you sign up: name, gender, age, country and city, phone number, email, the program you choose, and your preferred days, times and teacher if you pick them.",
+          "While you learn: your bookings and circles, attendance, what your teacher records about your lessons, memorization and exams, your certificates, your reviews of teachers, and your progress in the khatma challenge if you join it.",
+          "When you apply to teach: your personal details and qualifications, and the photo and certificates you attach. Only the review team sees the certificate file.",
+          "When you write to us or donate: your name, contact details and message, or the donation amount and its status. We never ask for or store bank card details through the website."
         ]
       },
       {
-        "title": "Children's data and parental consent",
+        "title": "Children and guardians",
         "body": [
-          "Some of our programs (such as the children's programs) are designed for children. In these cases, a parent or guardian completes the registration and provides the data, and is responsible for consenting to the platform's use on the child's behalf. We never ask a child to provide personal data directly and independently of their guardian."
+          "A child is registered by a parent or guardian. The phone number and email are the guardian's, not the child's, and the guardian consents to the platform's use on the child's behalf.",
+          "A guardian may ask at any time to see, correct or delete their child's data."
         ]
       },
       {
-        "title": "Live teaching sessions",
+        "title": "Video lessons",
         "body": [
-          "Sessions take place over a video meeting service that Motqen runs on its own servers, not a third-party commercial service. Sessions are not recorded by default; any future recording for quality or safety purposes will be clearly disclosed with prior consent from the guardian or adult student."
+          "Lessons take place on the teacher's Google Meet or Zoom link, or in a room on Jitsi Meet. These are outside services with their own privacy policies, and they use your camera and microphone, with your permission, during the lesson.",
+          "Motqen does not record lessons, and nobody may record one without prior consent from the adult student or the child's guardian."
         ]
       },
       {
         "title": "How we use your data",
         "body": [
-          "We use your data solely to communicate with you about your registration or inquiry, send a welcome email upon signup, follow up on your donation interest, and improve the platform. We never use your data for advertising, and we never sell or rent it to any third party."
+          "To open your account, arrange your lessons and circles, follow your progress, issue your certificates and contact you about them, including an email reminder on lesson days that you can turn off from the email itself.",
+          "We do not use your data for advertising, and we do not sell or rent it."
         ]
       },
       {
-        "title": "Sharing data with third parties",
+        "title": "Who can see your data",
         "body": [
-          "We use an external email provider (Resend) solely to send emails (such as the welcome message, lesson reminders, or confirmation that we received your message); it is a data processor that follows recognized data protection standards. We do not share your data with anyone else for marketing or commercial purposes."
+          "Inside the platform: your teacher sees what they need to teach you, and the administration sees platform data in order to run it. A teacher who adds a WhatsApp number shows it to their students.",
+          "To the public: if you review a teacher, your name appears with the review on their page. Anyone with a certificate's code can verify it and see its holder's name, achievement and date."
+        ]
+      },
+      {
+        "title": "Services we rely on",
+        "body": [
+          "We use outside services to run the platform, and they receive only the data they need: Supabase for data and accounts, Vercel for hosting, Resend for email, and NOWPayments for crypto donations.",
+          "The automated assistant on the site and on WhatsApp processes your message through outside services, including AI services. Do not write personal or sensitive information in it."
         ]
       },
       {
         "title": "Cookies and local storage",
         "body": [
-          "The site uses your browser's local storage (localStorage) only to remember simple preferences, such as dark mode or not showing the donation popup again after you dismiss it. We do not use any advertising trackers or third-party analytics."
+          "We use cookies to keep you signed in, and your browser's local storage to remember preferences such as dark mode and to show your pages faster. We do not use advertising trackers or third-party analytics."
         ]
       },
       {
-        "title": "Data security",
+        "title": "Protecting your data",
         "body": [
-          "The platform is currently in an early development stage, and we are continuously working to improve account protection and verification. We recommend not sharing any sensitive information beyond what's needed to register until this stage is complete."
+          "Everything between you and the site is encrypted in transit, passwords are not stored as plain text, and access is limited by each user's role. No method is completely secure, so choose a strong password and do not share it."
         ]
       },
       {
-        "title": "Your rights",
+        "title": "Your rights and how long we keep data",
         "body": [
-          "You may at any time request to see the data we hold about you, correct it, or have it permanently deleted, by emailing us at info@motqen.site."
+          "We keep your data for as long as your account exists. You can ask to see or correct it by emailing info@motqen.site, and delete your account from inside the app or by writing to us."
         ]
       },
       {
         "title": "Changes to this policy",
         "body": [
-          "We may update this policy from time to time as the platform evolves or its formal legal registration is completed. The date at the top of this page will always reflect the latest update."
+          "If we change this policy, we publish the change on this page with its date."
         ]
       }
     ],
@@ -1412,56 +1423,64 @@
     "metaTitle": "Terms of Use | Motqen",
     "eyebrow": "Terms of Use",
     "title": "Rules for using the Motqen platform",
-    "lastUpdated": "Last updated: October 6, 2026",
+    "lastUpdated": "Last updated: January 2, 2027",
     "intro": "By using the Motqen website and services, you agree to the following terms. Please read them carefully before using the platform.",
     "sections": [
       {
-        "title": "Nature of the service",
+        "title": "The service",
         "body": [
-          "Motqen is an online educational platform for teaching the Quran remotely. Group circles are completely free for every student and are sustained by donations.",
-          "Private lessons (student and teacher only) are paid. No payment is made through the website; the student gets the price and available payment methods by contacting the platform administration on WhatsApp, or their teacher after booking."
-        ]
-      },
-      {
-        "title": "Current stage of the platform",
-        "body": [
-          "Motqen currently operates as an independent initiative while formal legal registration is being completed. These terms will be updated once registration is complete to reflect the platform's official legal entity."
+          "Motqen is a platform for teaching the Quran remotely. It brings students and teachers together in free group circles and paid private lessons.",
+          "Motqen is run by its founder in a personal capacity until its formal registration as a legal entity is complete. We will update these terms with the registered entity's name when it is."
         ]
       },
       {
         "title": "Accounts",
         "body": [
-          "Accurate information must be provided when registering. The platform is currently in development, and some account verification mechanisms are still being built and improved."
+          "You must give accurate information when registering and not share your login details. Anyone under 18 is registered by a parent or guardian, who supervises their use of the platform."
         ]
       },
       {
-        "title": "Rules of use",
+        "title": "Private lessons and payment",
         "body": [
-          "Platform users (students and teachers) must treat each other respectfully during sessions, must not use the platform for any purpose that violates public decency or applicable law, and must not share their account login details with anyone else."
+          "Private-lesson packages are shown on the pricing page. Payment is arranged with the administration on WhatsApp, not through the website, and the package is activated once payment is received.",
+          "Cancelling at least 24 hours before a lesson returns it to the student's balance; cancelling later does not. Unused lessons expire when the package's period ends."
         ]
       },
       {
-        "title": "Content and Ijazah credentials",
+        "title": "Conduct",
         "body": [
-          "Motqen strives to connect students with qualified teachers, but does not take responsibility for fully verifying every individual Ijazah or chain of transmission a teacher declares. Students seeking officially certified Ijazahs are advised to verify them directly with the issuing source."
+          "Students and teachers must be respectful and keep to Islamic manners in lessons and messages, must not use the platform or the contact details in it for anything but learning, and must not record lessons without consent.",
+          "The administration may suspend any account that breaks these rules."
+        ]
+      },
+      {
+        "title": "Teachers and ijazahs",
+        "body": [
+          "The administration reviews teachers' applications before accepting them, but does not guarantee every ijazah or chain of transmission a teacher states. A student seeking an ijazah is entitled to see their sheikh's sanad before starting."
+        ]
+      },
+      {
+        "title": "Certificates",
+        "body": [
+          "Motqen certificates record what a student achieved on the platform and can be verified with their code. They are not academic certificates and do not take the place of an ijazah with sanad."
         ]
       },
       {
         "title": "Donations",
         "body": [
-          "Donations through the platform are entirely optional and grant no privilege or priority in sessions. The form currently available is only a donation-interest form; no amount is charged automatically through the website. We follow up manually to complete the donation through whatever channels are actually available at the time of contact."
+          "Donating is optional and gives no priority in lessons. You can donate crypto through NOWPayments, or send your donation interest and we will contact you. Crypto transfers cannot technically be reversed, so check the amount before sending."
         ]
       },
       {
-        "title": "Limitation of liability",
+        "title": "Limits of liability",
         "body": [
-          "The service is provided as-is, without express or implied warranties. Motqen makes every effort to ensure the quality and continuity of the service, without absolutely guaranteeing it, particularly at this early stage of the platform's operation."
+          "We do our best to keep the service running and its quality high, but we do not guarantee that it will be free of interruptions, especially in the outside services that lessons take place on."
         ]
       },
       {
         "title": "Changes to these terms",
         "body": [
-          "These terms may be updated at any time, and any update will be published on this page along with the date of the latest revision."
+          "We may update these terms, and publish every update on this page with its date."
         ]
       }
     ],

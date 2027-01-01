@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import AccentPicker from "./AccentPicker";
 import Logo from "./Logo";
 import { IconMail, IconMapPin, IconPhone } from "./icons";
 
@@ -81,6 +82,9 @@ export default function Footer() {
             <Link href="/terms" className="text-xs text-ink-soft hover:text-gold-dark">
               {tNav("terms")}
             </Link>
+            <div className="hidden xl:block">
+              <AccentPicker up className="h-9 w-9" />
+            </div>
           </div>
         </div>
       </div>

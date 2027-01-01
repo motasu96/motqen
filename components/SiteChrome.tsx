@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 import { ReactNode } from "react";
 import Header from "./Header";
+import RamadanStrip from "./RamadanStrip";
 import Footer from "./Footer";
 import PageTransition from "./PageTransition";
 import DonatePopup from "./DonatePopup";
@@ -39,6 +40,7 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
       >
         {t("skipToContent")}
       </a>
+      {pathname === "/" && <RamadanStrip />}
       <Header />
       <main id="main-content" className="flex-1">
         <PageTransition pathname={pathname}>{children}</PageTransition>

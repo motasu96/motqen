@@ -1,7 +1,7 @@
 import { Amiri, IBM_Plex_Sans_Arabic } from "next/font/google";
 
-// Scoped to the certificate template only — the rest of the site uses
-// Tajawal, but the certificate design specifically calls for these.
+// Scoped to the certificate template only — the certificate design
+// calls for these, whatever font the site itself uses.
 export const amiri = Amiri({
   subsets: ["arabic"],
   weight: ["400", "700"],

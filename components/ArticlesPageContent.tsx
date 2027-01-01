@@ -94,7 +94,7 @@ export default function ArticlesPageContent({ articles }: { articles: ArticleRow
                 <p className="text-sm leading-relaxed text-ink-soft">{excerpt}</p>
                 <div className="mt-auto flex items-center justify-between border-t border-line pt-4">
                   <span className="text-xs text-ink-soft">
-                    {a.created_at.slice(0, 10)} · {readMinutesOf(a.content)} {t("readMinutes")}
+                    {a.created_at.slice(0, 10)} · {t("readMinutes", { count: readMinutesOf(a.content) })}
                   </span>
                   <span className="text-sm font-bold text-gold-dark">{t("readMore")} ‹</span>
                 </div>
