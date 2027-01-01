@@ -1,6 +1,7 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { getTeacherRatings } from "./ratings";
 import { buildPlan, overallProgressPercent, weekIndexForDate } from "@/lib/quranPlan";
+import { platformNow } from "@/lib/timeSlots";
 
 export type TeacherOverviewStats = {
   totalStudents: number;
@@ -10,7 +11,7 @@ export type TeacherOverviewStats = {
 };
 
 export async function getTeacherOverviewStats(supabase: SupabaseClient, teacherId: string): Promise<TeacherOverviewStats> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = platformNow().iso;
 
   const [{ data: bookingRows }, { count: todaySessions }, { count: pendingHomework }, { count: completedSessions }] =
     await Promise.all([

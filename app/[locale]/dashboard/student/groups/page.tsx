@@ -17,8 +17,11 @@ import { useLiveRooms } from "@/lib/supabase/presence";
 import { programs } from "@/data/programs";
 import { localize } from "@/lib/localize";
 import { useToast } from "@/components/Toast";
-import { IconCalendar, IconCheck, IconClock, IconFamily } from "@/components/icons";
+import { IconCalendar, IconCheck, IconClock, IconFamily, IconWhatsApp } from "@/components/icons";
 import { formatTimeSlot } from "@/lib/timeSlots";
+import { getTeacherWhatsApps } from "@/lib/supabase/teachers";
+import { whatsappHref } from "@/lib/contact";
+import LocalTime from "@/components/dashboard/LocalTime";
 
 function StudentGroupsPageInner() {
   const studentNav = useStudentNav();
@@ -36,6 +39,9 @@ function StudentGroupsPageInner() {
   const [studentId, setStudentId] = useState<string | null>(null);
   const [groups, setGroups] = useState<GroupWithMembers[]>([]);
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
+  // WhatsApp numbers of the teachers whose circles this student is in, for
+  // those who share one.
+  const [whatsApps, setWhatsApps] = useState<Map<string, string>>(new Map());
   const [ready, setReady] = useState(false);
   const [actingOn, setActingOn] = useState<string | null>(null);
 
@@ -68,6 +74,18 @@ function StudentGroupsPageInner() {
       cancelled = true;
     };
   }, []);
+
+  const myTeacherIds = Array.from(new Set(groups.filter((g) => enrolledIds.has(g.id)).map((g) => g.teacher_id))).sort().join(",");
+  useEffect(() => {
+    if (!myTeacherIds) return;
+    let cancelled = false;
+    getTeacherWhatsApps(createClient(), myTeacherIds.split(",")).then((map) => {
+      if (!cancelled) setWhatsApps(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [myTeacherIds]);
 
   async function handleJoin(groupId: string) {
     if (!studentId) return;
@@ -117,6 +135,8 @@ function StudentGroupsPageInner() {
         </Link>
       )}
 
+      <p className="mb-4 text-xs text-ink-soft">{tc("gazaTimeNote")}</p>
+
       {!ready ? null : visibleGroups.length === 0 ? (
         <div className="card p-6">
           <p className="text-sm text-ink-soft">{teacherIdFilter ? t("noGroupsForTeacher") : t("noGroupsYetStudent")}</p>
@@ -155,6 +175,7 @@ function StudentGroupsPageInner() {
                   <div className="flex items-center gap-2 text-ink-soft">
                     <IconCalendar className="h-4 w-4 text-gold" />
                     {dayLabel} · {formatTimeSlot(g.session_time, locale)}
+                    <LocalTime time={g.session_time} />
                   </div>
                   <div className="flex items-center gap-2 text-ink-soft">
                     <IconClock className="h-4 w-4 text-gold" />
@@ -199,6 +220,20 @@ function StudentGroupsPageInner() {
                         {t("leaveGroup")}
                       </button>
                     </div>
+                    {whatsApps.has(g.teacher_id) && (
+                      <a
+                        href={whatsappHref(
+                          whatsApps.get(g.teacher_id)!,
+                          t("groupWhatsAppMessage", { hasName: studentName ? "yes" : "no", student: studentName ?? "", group: title })
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-2 rounded-pill bg-[#25D366] px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
+                      >
+                        <IconWhatsApp className="h-4 w-4" aria-hidden="true" />
+                        {t("contactTeacherWhatsApp", { teacher: g.teacherName })}
+                      </a>
+                    )}
                   </div>
                 ) : (
                   <button onClick={() => handleJoin(g.id)} disabled={isFull || busy} className="btn-primary w-full disabled:opacity-50">

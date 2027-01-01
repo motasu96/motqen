@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPresenceClient, supabase } from "./supabase";
 import { createSharedPresenceReader, ReaderClient } from "./sharedPresence";
+import { platformNow } from "./timeSlots";
 
 // Mirrors lib/supabase/presence.ts on the web app — same two app-wide
 // Realtime Presence channels (no database tables, state lives only as long
@@ -106,7 +107,7 @@ export function useLiveRooms(): Map<string, LiveRoomInfo> {
 // the current time of day falls inside one of their declared available
 // slots (each slot covers a one-hour booking window from its start time).
 export function isWithinAvailableWindow(times: string[], now: Date): boolean {
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const nowMinutes = platformNow(now).minutes;
   return times.some((slot) => {
     const [h, m] = slot.split(":").map(Number);
     const start = h * 60 + m;

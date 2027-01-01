@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import { normalizeTimeSlot } from "./timeSlots";
+import { normalizeTimeSlot, platformNow } from "./timeSlots";
 
 export type StudentRow = {
   id: string;
@@ -37,7 +37,7 @@ export type UpcomingBooking = {
 };
 
 export async function listUpcomingBookings(userId: string): Promise<UpcomingBooking[]> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = platformNow().iso;
   const { data } = await supabase
     .from("bookings")
     .select("id, session_date, session_time, teacher_id, teachers(name)")

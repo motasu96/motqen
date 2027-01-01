@@ -19,12 +19,13 @@ import {
 } from "@/lib/supabase/teacherStudents";
 import { normalizeWhatsAppNumber } from "@/lib/contact";
 import { listTeacherBookings, TeacherBooking } from "@/lib/supabase/bookings";
-import { TIME_SLOT_OPTIONS, formatTimeSlot } from "@/lib/timeSlots";
+import { TIME_SLOT_OPTIONS, formatTimeSlot, platformNow } from "@/lib/timeSlots";
 import JoinMeetingButton from "@/components/dashboard/JoinMeetingButton";
 import PulseBadge from "@/components/dashboard/PulseBadge";
 import { useLiveRooms } from "@/lib/supabase/presence";
 import { useToast } from "@/components/Toast";
 import { IconClock } from "@/components/icons";
+import { getMyMeetingUrl, normalizeMeetingUrl, updateMyMeetingUrl } from "@/lib/supabase/meetingLinks";
 
 export default function TeacherSchedulePage() {
   const teacherNav = useTeacherNav();
@@ -44,6 +45,8 @@ export default function TeacherSchedulePage() {
   const [savingTimes, setSavingTimes] = useState(false);
   const [whatsapp, setWhatsapp] = useState("");
   const [savingWhatsapp, setSavingWhatsapp] = useState(false);
+  const [meetingUrl, setMeetingUrl] = useState("");
+  const [savingMeeting, setSavingMeeting] = useState(false);
   const dayLabels = tc.raw("weekDaysSaturdayFirst") as string[];
 
   useEffect(() => {
@@ -67,17 +70,19 @@ export default function TeacherSchedulePage() {
         return;
       }
       setTeacherId(tId);
-      const [rows, times, days, myWhatsapp] = await Promise.all([
+      const [rows, times, days, myWhatsapp, myMeetingUrl] = await Promise.all([
         listTeacherBookings(supabase, tId),
         getMyAvailableTimes(supabase, tId),
         getMyAvailableDays(supabase, tId),
         getMyWhatsApp(supabase, tId),
+        getMyMeetingUrl(supabase, tId),
       ]);
       if (cancelled) return;
       setBookings(rows);
       setAvailableTimes(times);
       setAvailableDays(days);
       setWhatsapp(myWhatsapp ? `+${myWhatsapp}` : "");
+      setMeetingUrl(myMeetingUrl ?? "");
       setReady(true);
     })();
     return () => {
@@ -110,6 +115,24 @@ export default function TeacherSchedulePage() {
     showToast(ok ? t("toastAvailabilitySaved") : t("errorAvailabilitySaved"), ok ? "success" : "error");
   }
 
+  async function handleSaveMeeting() {
+    if (!teacherId) return;
+    const normalized = meetingUrl.trim() ? normalizeMeetingUrl(meetingUrl) : null;
+    if (meetingUrl.trim() && !normalized) {
+      showToast(t("meetingLinkInvalid"), "error");
+      return;
+    }
+    setSavingMeeting(true);
+    const ok = await updateMyMeetingUrl(createClient(), teacherId, normalized);
+    setSavingMeeting(false);
+    if (!ok) {
+      showToast(t("errorMeetingLinkSaved"), "error");
+      return;
+    }
+    setMeetingUrl(normalized ?? "");
+    showToast(normalized ? t("toastMeetingLinkSaved") : t("toastMeetingLinkCleared"), "success");
+  }
+
   async function handleSaveWhatsapp() {
     if (!teacherId) return;
     const trimmed = whatsapp.trim();
@@ -129,7 +152,7 @@ export default function TeacherSchedulePage() {
     showToast(normalized ? t("toastWhatsappSaved") : t("toastWhatsappCleared"), "success");
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = platformNow().iso;
   const upcoming = bookings.filter((b) => b.date >= today);
 
   const byDate = new Map<string, TeacherBooking[]>();
@@ -205,6 +228,29 @@ export default function TeacherSchedulePage() {
       {ready && teacherId && (
         <div className="card mb-6 flex flex-col gap-4 p-6">
           <div>
+            <h3 className="text-sm font-extrabold text-ink">{t("meetingLinkTitle")}</h3>
+            <p className="mt-1 text-xs text-ink-soft">{t("meetingLinkSubtitle")}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              type="url"
+              dir="ltr"
+              aria-label={t("meetingLinkTitle")}
+              value={meetingUrl}
+              onChange={(e) => setMeetingUrl(e.target.value)}
+              placeholder="https://meet.google.com/abc-defg-hij"
+              className="input max-w-md"
+            />
+            <button onClick={handleSaveMeeting} disabled={savingMeeting} className="btn-primary disabled:opacity-70">
+              {savingMeeting ? t("savingAvailability") : t("saveMeetingLinkCta")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {ready && teacherId && (
+        <div className="card mb-6 flex flex-col gap-4 p-6">
+          <div>
             <h3 className="text-sm font-extrabold text-ink">{t("whatsappContactTitle")}</h3>
             <p className="mt-1 text-xs text-ink-soft">{t("whatsappContactSubtitle")}</p>
           </div>
@@ -226,6 +272,8 @@ export default function TeacherSchedulePage() {
           </div>
         </div>
       )}
+
+      <p className="mb-4 text-xs text-ink-soft">{tc("gazaTimeNote")}</p>
 
       {!ready ? null : dates.length === 0 ? (
         <div className="card p-6">

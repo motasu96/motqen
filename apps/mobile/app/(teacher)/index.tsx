@@ -16,7 +16,7 @@ import { teacherRoomHref } from "../../lib/staff/roomLink";
 import LogLessonForm from "../../components/staff/LogLessonForm";
 import PulseBadge from "../../components/PulseBadge";
 import { Button, Card, Empty, Loading, Muted, Pill, Row, Screen, SectionTitle, StatGrid, StatTile } from "../../components/staff/ui";
-import { formatTimeSlot } from "../../lib/timeSlots";
+import { formatTimeSlot, platformNow } from "../../lib/timeSlots";
 
 const STATUS_LABEL: Record<TeacherRecentStudent["status"], string> = {
   regular: "منتظم",
@@ -115,7 +115,7 @@ export default function TeacherHome() {
     }, [load])
   );
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = platformNow().iso;
   // A session the teacher just left via "log on leave" belongs in the
   // "to log" list immediately, even if it is still today by date alone.
   const isPast = (b: TeacherBooking) => b.date < today || b.id === openLog;

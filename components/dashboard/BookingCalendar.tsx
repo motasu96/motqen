@@ -12,17 +12,18 @@ import { createBooking, getTakenSlots } from "@/lib/supabase/bookings";
 import { getTeacherAvailableTimes, getTeacherWhatsApp } from "@/lib/supabase/teachers";
 import { BookingCredit, canBook, getMyBookingCredit } from "@/lib/supabase/packages";
 import { useUpcomingBookings } from "@/lib/supabase/useUpcomingBookings";
-import { DEFAULT_AVAILABLE_TIMES, formatTimeSlot, localIsoDate } from "@/lib/timeSlots";
+import { DEFAULT_AVAILABLE_TIMES, formatTimeSlot, platformNow } from "@/lib/timeSlots";
 import { ADMIN_WHATSAPP_NUMBER, whatsappHref } from "@/lib/contact";
 import { IconCalendar, IconCheck, IconClock, IconFamily, IconWhatsApp } from "@/components/icons";
+import LocalTime from "@/components/dashboard/LocalTime";
 
 function buildNextDays(count: number, dayLabels: string[]) {
   const days: { iso: string; label: string; dayNum: number }[] = [];
-  const today = new Date();
+  const today = new Date(`${platformNow().iso}T00:00:00Z`);
   for (let i = 0; i < count; i++) {
     const d = new Date(today);
-    d.setDate(today.getDate() + i);
-    days.push({ iso: localIsoDate(d), label: dayLabels[d.getDay()], dayNum: d.getDate() });
+    d.setUTCDate(today.getUTCDate() + i);
+    days.push({ iso: d.toISOString().slice(0, 10), label: dayLabels[d.getUTCDay()], dayNum: d.getUTCDate() });
   }
   return days;
 }
@@ -58,7 +59,6 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
   const DAY_LABELS = tc.raw("weekDaysShort") as string[];
 
   const days = useMemo(() => buildNextDays(7, DAY_LABELS), [DAY_LABELS]);
-  const todayIso = useMemo(() => localIsoDate(new Date()), []);
   const [bookingType, setBookingType] = useState<BookingType>("trial");
   const [selectedDay, setSelectedDay] = useState(days[0].iso);
   const [confirmedFlash, setConfirmedFlash] = useState<string | null>(null);
@@ -140,10 +140,10 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
   // A slot for today whose time has already passed can't be booked —
   // e.g. it's 4:20 now, so today's 4:00 slot is no longer offered.
   function isSlotPast(day: string, hhmm: string) {
-    if (day !== todayIso) return false;
+    const gaza = platformNow(new Date(now));
+    if (day !== gaza.iso) return day < gaza.iso;
     const [h, m] = hhmm.split(":").map(Number);
-    const nowDate = new Date(now);
-    return h * 60 + m <= nowDate.getHours() * 60 + nowDate.getMinutes();
+    return h * 60 + m <= gaza.minutes;
   }
 
   const bookable = canBook(credit);
@@ -348,6 +348,7 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
             ))}
           </div>
 
+          <p className="text-xs text-ink-soft">{tc("gazaTimeNote")}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {TIME_SLOTS.map(({ hhmm, label: time }) => {
               const taken = slotsReady && isSlotTaken(selectedDay, hhmm);
@@ -392,6 +393,7 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
               <div>
                 <h4 className="text-sm font-extrabold text-ink">{t("pendingHoldTitle")}</h4>
                 <p className="text-sm text-ink">{pendingSlot.day} — {formatTimeSlot(pendingSlot.hhmm, locale)}</p>
+                <LocalTime date={pendingSlot.day} time={pendingSlot.hhmm} />
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <button onClick={handleConfirmHold} disabled={submitting} className="btn-primary disabled:opacity-70">
@@ -456,6 +458,7 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
                       {liveRooms.get(b.id)?.teacherPresent && <PulseBadge color="red" label={tc("liveNowBadge")} />}
                     </div>
                     <div className="text-xs text-ink-soft">{tc("with")} {b.teacherName}</div>
+                    <LocalTime date={b.date} time={b.time} />
                   </div>
                 </div>
                 <div className="flex items-center gap-3">

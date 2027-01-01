@@ -7,20 +7,21 @@ import { cancelBooking, getMyStudentProfile, listUpcomingBookings, UpcomingBooki
 import { createBooking, getTakenSlots } from "../lib/bookings";
 import { getTeacherAvailableTimes, getTeacherWhatsApp } from "../lib/teachers";
 import { ADMIN_WHATSAPP_NUMBER, openWhatsApp } from "../lib/contact";
-import { DEFAULT_AVAILABLE_TIMES, formatTimeSlot, localIsoDate } from "../lib/timeSlots";
+import { DEFAULT_AVAILABLE_TIMES, formatTimeSlot, platformNow } from "../lib/timeSlots";
 import { useLiveRooms } from "../lib/presence";
 import PulseBadge from "./PulseBadge";
 import { fonts, Palette, radius, shadow, useTheme } from "../lib/theme";
+import LocalTime from "./LocalTime";
 
 const DAY_LABELS = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
 
 function buildNextDays(count: number) {
   const days: { iso: string; label: string; dayNum: number }[] = [];
-  const today = new Date();
+  const today = new Date(`${platformNow().iso}T00:00:00Z`);
   for (let i = 0; i < count; i++) {
     const d = new Date(today);
-    d.setDate(today.getDate() + i);
-    days.push({ iso: localIsoDate(d), label: DAY_LABELS[d.getDay()], dayNum: d.getDate() });
+    d.setUTCDate(today.getUTCDate() + i);
+    days.push({ iso: d.toISOString().slice(0, 10), label: DAY_LABELS[d.getUTCDay()], dayNum: d.getUTCDate() });
   }
   return days;
 }
@@ -38,7 +39,6 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
   const studentId = session?.user?.id;
 
   const days = useMemo(() => buildNextDays(7), []);
-  const todayIso = useMemo(() => localIsoDate(new Date()), []);
 
   const [bookingType, setBookingType] = useState<BookingType>("trial");
   const [selectedDay, setSelectedDay] = useState(days[0].iso);
@@ -117,10 +117,10 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
 
   // A slot for today whose time has already passed can't be booked.
   function isSlotPast(day: string, hhmm: string) {
-    if (day !== todayIso) return false;
+    const gaza = platformNow(new Date(now));
+    if (day !== gaza.iso) return day < gaza.iso;
     const [h, m] = hhmm.split(":").map(Number);
-    const nowDate = new Date(now);
-    return h * 60 + m <= nowDate.getHours() * 60 + nowDate.getMinutes();
+    return h * 60 + m <= gaza.minutes;
   }
 
   function handleSelectSlot(hhmm: string) {
@@ -275,7 +275,7 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
             </View>
           </View>
 
-          <Text style={styles.note}>اختر يومًا ثم وقتًا متاحًا لدى المعلم، ثم أكّد الحجز.</Text>
+          <Text style={styles.note}>اختر يومًا ثم وقتًا متاحًا لدى المعلم، ثم أكّد الحجز. الأوقات بتوقيت غزة.</Text>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.daysRow}>
             {days.map((d) => (
@@ -336,6 +336,7 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
                   <Text style={styles.holdSubtitle}>
                     {pendingSlot.day} — {formatTimeSlot(pendingSlot.hhmm)}
                   </Text>
+                  <LocalTime date={pendingSlot.day} time={pendingSlot.hhmm} />
                 </View>
               </View>
               <View style={styles.holdActionsRow}>

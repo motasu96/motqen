@@ -6,6 +6,8 @@ import { useRouter } from "@/i18n/navigation";
 import Script from "next/script";
 import { IconVideo, IconX } from "@/components/icons";
 import { useRoomPresence } from "@/lib/supabase/presence";
+import { createClient } from "@/lib/supabase/client";
+import { getLessonMeetingUrl, meetingProvider } from "@/lib/supabase/meetingLinks";
 
 declare global {
   interface Window {
@@ -70,8 +72,24 @@ export default function RoomClient({
   const apiRef = useRef<JitsiMeetAPI | null>(null);
 
   // In the separate-tab mode, "in the room" starts when the tab is opened.
-  const [opened, setOpened] = useState(EMBED_ROOM);
-  useRoomPresence(room, opened ? { role, name: displayName } : null);
+  const [opened, setOpened] = useState(false);
+
+  // The teacher's own Meet/Zoom link: undefined while it is looked up, null
+  // when there is none and the built-in room is used.
+  const [meetingUrl, setMeetingUrl] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL ? await getLessonMeetingUrl(createClient(), room) : null;
+      if (!cancelled) setMeetingUrl(url);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [room]);
+  const embed = EMBED_ROOM && meetingUrl === null;
+
+  useRoomPresence(room, embed || opened ? { role, name: displayName } : null);
 
   // router.back() depends on this tab's history actually having a prior
   // in-app entry (a direct link, refresh, or new-tab open leaves it stuck
@@ -93,7 +111,7 @@ export default function RoomClient({
   }
 
   useEffect(() => {
-    if (!EMBED_ROOM) return;
+    if (!embed) return;
     let cancelled = false;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -137,16 +155,16 @@ export default function RoomClient({
       apiRef.current?.dispose();
       apiRef.current = null;
     };
-  }, [room, displayName, subject, enableLobby, router, locale, returnTo, openLogOnLeave]);
+  }, [embed, room, displayName, subject, enableLobby, router, locale, returnTo, openLogOnLeave]);
 
   return (
     <>
-      {EMBED_ROOM && <Script src={`https://${JITSI_DOMAIN}/external_api.js`} strategy="afterInteractive" />}
+      {embed && <Script src={`https://${JITSI_DOMAIN}/external_api.js`} strategy="afterInteractive" />}
       <div className="flex h-screen flex-col bg-[#2E2418]">
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
           <div className="flex items-center gap-3">
             <span className="rounded-xl bg-[#FBF7EE] px-3 py-1.5 text-sm font-extrabold text-gold-dark">مُتقن</span>
-            {EMBED_ROOM && enableLobby && (
+            {embed && enableLobby && (
               <span className="rounded-pill bg-white/10 px-3 py-1.5 text-xs font-bold text-white/80">
                 {t("protectedRoomBadge")}
               </span>
@@ -160,7 +178,7 @@ export default function RoomClient({
             {t("leaveRoom")}
           </button>
         </div>
-        {EMBED_ROOM ? (
+        {embed ? (
           <div ref={containerRef} className="flex-1" />
         ) : (
           <div className="flex flex-1 items-center justify-center p-5">
@@ -169,22 +187,30 @@ export default function RoomClient({
                 <IconVideo className="h-8 w-8 text-gold-dark" aria-hidden="true" />
               </span>
               <h1 className="text-lg font-extrabold text-ink">{subject}</h1>
-              <p className="text-sm leading-relaxed text-ink-soft">{opened ? t("roomOpenedDesc") : t("roomReadyDesc")}</p>
-              <a
-                href={buildRoomUrl(room, displayName, subject, locale)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setOpened(true)}
-                className={opened ? "btn-outline w-full" : "btn-primary w-full"}
-              >
-                {opened ? t("roomReopen") : t("roomEnter")}
-              </a>
+              <p className="text-sm leading-relaxed text-ink-soft">
+                {opened
+                  ? t("roomOpenedDesc")
+                  : meetingUrl
+                    ? t(role === "teacher" ? "roomReadyExternalTeacher" : "roomReadyExternal", { provider: meetingProvider(meetingUrl) })
+                    : t("roomReadyDesc")}
+              </p>
+              {meetingUrl !== undefined && (
+                <a
+                  href={meetingUrl ?? buildRoomUrl(room, displayName, subject, locale)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setOpened(true)}
+                  className={opened ? "btn-outline w-full" : "btn-primary w-full"}
+                >
+                  {opened ? t("roomReopen") : t("roomEnter")}
+                </a>
+              )}
               {opened && (
                 <button onClick={leave} className="btn-primary w-full">
                   {t("roomFinished")}
                 </button>
               )}
-              {role === "teacher" && <p className="text-xs leading-relaxed text-ink-soft">{t("roomTeacherHint")}</p>}
+              {role === "teacher" && meetingUrl === null && <p className="text-xs leading-relaxed text-ink-soft">{t("roomTeacherHint")}</p>}
             </div>
           </div>
         )}

@@ -1,3 +1,5 @@
+import { platformNow } from "../timeSlots";
+
 // Route to the video room screen as a teacher (lobby on). `logOnLeave`
 // sends the teacher back to their home screen with that session open for
 // logging, mirroring the web "log on leave" behaviour.
@@ -15,5 +17,5 @@ export function isIsoDate(value: string) {
 }
 
 export function todayIso() {
-  return new Date().toISOString().slice(0, 10);
+  return platformNow().iso;
 }

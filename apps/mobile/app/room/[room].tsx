@@ -9,6 +9,7 @@ import { supabase } from "../../lib/supabase";
 import { buildJitsiUrl, buildTeacherRoomHtml, JITSI_DOMAIN, TEACHER_ROOM_IN_APP } from "../../lib/jitsi";
 import { useRoomPresence } from "../../lib/presence";
 import { fonts } from "../../lib/theme";
+import { getLessonMeetingUrl, meetingProvider } from "../../lib/staff/meetingLinks";
 
 export default function RoomScreen() {
   // role=teacher (set by the teacher screens) joins through the External
@@ -45,9 +46,23 @@ export default function RoomScreen() {
     };
   }, [userId]);
 
-  const url = buildJitsiUrl(room, displayName);
+  // The teacher's own Meet/Zoom link: undefined while it is looked up, null
+  // when there is none and the built-in room is used.
+  const [meetingUrl, setMeetingUrl] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!room) return;
+    let cancelled = false;
+    getLessonMeetingUrl(supabase, room).then((link) => {
+      if (!cancelled) setMeetingUrl(link);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [room]);
 
-  const inBrowser = asTeacher && !TEACHER_ROOM_IN_APP;
+  const url = meetingUrl ?? buildJitsiUrl(room, displayName);
+
+  const inBrowser = Boolean(meetingUrl) || (asTeacher && !TEACHER_ROOM_IN_APP);
   const [opened, setOpened] = useState(false);
 
   async function openInBrowser() {
@@ -59,7 +74,7 @@ export default function RoomScreen() {
     }
   }
 
-  useRoomPresence(room ?? null, room && (!inBrowser || opened) ? { role: asTeacher ? "teacher" : "student", name: displayName } : null);
+  useRoomPresence(room ?? null, room && meetingUrl !== undefined && (!inBrowser || opened) ? { role: asTeacher ? "teacher" : "student", name: displayName } : null);
 
   function leave() {
     if (asTeacher && log === "1" && room) {
@@ -81,17 +96,19 @@ export default function RoomScreen() {
             <Text style={styles.leaveButtonText}>مغادرة</Text>
           </TouchableOpacity>
         </View>
-        {asTeacher && !nameReady ? null : inBrowser ? (
+        {meetingUrl === undefined || (asTeacher && !nameReady) ? null : inBrowser ? (
           <View style={styles.browserBox}>
             <Ionicons name="videocam" size={42} color="#E8C98A" />
             <Text style={styles.browserTitle}>{subjectParam || "حصة متقن"}</Text>
             <Text style={styles.browserText}>
               {opened
-                ? "الحصة مفتوحة في المتصفح. عُد إلى هنا عند انتهائها."
-                : "تُفتح الحصة في متصفح الهاتف. قد يُطلب منك تسجيل الدخول بحساب Google مرة واحدة لبدئها."}
+                ? "الحصة مفتوحة. عُد إلى هنا عند انتهائها."
+                : meetingUrl
+                  ? `تُفتح الحصة في ${meetingProvider(meetingUrl)}. ${asTeacher ? "اقبل طلابك عندما يطلبون الدخول." : "انتظر أن يقبلك المعلم."}`
+                  : "تُفتح الحصة في متصفح الهاتف. قد يُطلب منك تسجيل الدخول بحساب Google مرة واحدة لبدئها."}
             </Text>
             <TouchableOpacity style={styles.browserButton} onPress={openInBrowser} activeOpacity={0.85}>
-              <Text style={styles.leaveButtonText}>{opened ? "فتح الحصة مرة أخرى" : "ابدأ الحصة"}</Text>
+              <Text style={styles.leaveButtonText}>{opened ? "فتح الحصة مرة أخرى" : asTeacher ? "ابدأ الحصة" : "ادخل الحصة"}</Text>
             </TouchableOpacity>
             {opened ? (
               <TouchableOpacity style={styles.leaveButton} onPress={leave} activeOpacity={0.85}>

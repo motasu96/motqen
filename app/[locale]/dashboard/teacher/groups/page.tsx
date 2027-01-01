@@ -24,7 +24,10 @@ import { useToast } from "@/components/Toast";
 import { programs } from "@/data/programs";
 import { localize } from "@/lib/localize";
 import { IconCalendar, IconClock, IconFamily, IconX } from "@/components/icons";
-import { formatTimeSlot } from "@/lib/timeSlots";
+import { formatTimeSlot, platformNow } from "@/lib/timeSlots";
+import GroupMeetingLink from "@/components/dashboard/GroupMeetingLink";
+import { getGroupMeetingUrls, getMyMeetingUrl } from "@/lib/supabase/meetingLinks";
+import LocalTime from "@/components/dashboard/LocalTime";
 
 type FormState = {
   title: string;
@@ -62,7 +65,7 @@ function GroupAttendancePanel({
   const t = useTranslations("Dashboard.teacher");
   const tc = useTranslations("Dashboard.common");
   const { showToast } = useToast();
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = platformNow().iso;
 
   const [sessionDate, setSessionDate] = useState(initialDate ?? todayIso);
   const [records, setRecords] = useState<Map<string, StudentAttendance>>(new Map());
@@ -265,6 +268,8 @@ function TeacherGroupsPageInner() {
 
   const [teacherId, setTeacherId] = useState<string | null>(null);
   const [groups, setGroups] = useState<GroupWithMembers[]>([]);
+  const [groupUrls, setGroupUrls] = useState<Map<string, string>>(new Map());
+  const [teacherUrl, setTeacherUrl] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [actingOn, setActingOn] = useState<string | null>(null);
   const [openAttendanceGroupId, setOpenAttendanceGroupId] = useState<string | null>(openLogId);
@@ -275,7 +280,9 @@ function TeacherGroupsPageInner() {
 
   async function loadGroups(tId: string) {
     const supabase = createClient();
-    const rows = await listTeacherGroups(supabase, tId);
+    const [rows, url] = await Promise.all([listTeacherGroups(supabase, tId), getMyMeetingUrl(supabase, tId)]);
+    setGroupUrls(await getGroupMeetingUrls(supabase, rows.map((g) => g.id)));
+    setTeacherUrl(url);
     setGroups(rows);
     setReady(true);
   }
@@ -363,6 +370,8 @@ function TeacherGroupsPageInner() {
         )}
       </div>
 
+      <p className="mb-4 text-xs text-ink-soft">{tc("gazaTimeNote")}</p>
+
       {!ready ? null : groups.length === 0 ? (
         <div className="card p-6">
           <p className="text-sm text-ink-soft">{t("noGroupsYetTeacher")}</p>
@@ -404,11 +413,25 @@ function TeacherGroupsPageInner() {
                   <div className="flex items-center gap-2 text-ink-soft">
                     <IconCalendar className="h-4 w-4 text-gold" />
                     {dayLabel} · {formatTimeSlot(g.session_time, locale)}
+                    <LocalTime time={g.session_time} />
                   </div>
                   <div className="flex items-center gap-2 text-ink-soft">
                     <IconClock className="h-4 w-4 text-gold" />
                     {tc("capacityLabel")}: {g.capacity}
                   </div>
+                  <GroupMeetingLink
+                    groupId={g.id}
+                    url={groupUrls.get(g.id) ?? null}
+                    teacherUrl={teacherUrl}
+                    onSaved={(url) =>
+                      setGroupUrls((prev) => {
+                        const next = new Map(prev);
+                        if (url) next.set(g.id, url);
+                        else next.delete(g.id);
+                        return next;
+                      })
+                    }
+                  />
                 </div>
 
                 <div>

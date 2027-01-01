@@ -12,7 +12,7 @@ import PulseBadge from "@/components/dashboard/PulseBadge";
 import { useLiveRooms } from "@/lib/supabase/presence";
 import { useToast } from "@/components/Toast";
 import { IconCalendar, IconClock } from "@/components/icons";
-import { formatTimeSlot } from "@/lib/timeSlots";
+import { formatTimeSlot, platformNow } from "@/lib/timeSlots";
 
 function LogLessonForm({
   booking,
@@ -232,7 +232,7 @@ function TeacherSessionsWidgetInner({ displayName }: { displayName: string }) {
 
   if (!ready || !teacherId) return null;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = platformNow().iso;
   // A booking the teacher just left via "log on leave" belongs here
   // immediately, even if it's still technically "today" by date alone.
   const isPast = (b: TeacherBooking) => b.date < today || b.id === openLogId;

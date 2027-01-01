@@ -24,7 +24,7 @@
 --   * Bookings that already exist when this runs are left exactly as they are.
 --
 -- Slot times are plain "HH:MM" text with no timezone, so the 24-hour rule
--- needs an assumed one: see public.booking_starts_at below (Asia/Riyadh).
+-- reads them as Gaza time: see public.booking_starts_at below.
 --
 -- Run this in the Supabase SQL Editor after 0001-0033.
 
@@ -115,8 +115,8 @@ alter table public.bookings
 -- 4. Helpers --------------------------------------------------------------------
 
 -- When does a booking start? Slots are wall-clock text with no timezone, so
--- this assumes one (used only for the 24-hour cancellation rule). Change
--- 'Asia/Riyadh' here if most of your students are elsewhere.
+-- this says which: all lesson times on the platform are Gaza time. Used for
+-- the 24-hour cancellation rule.
 --
 -- Bookings store whatever label the booking screen showed, which depends on
 -- the language it was made in: "16:00", "4:00 م", "4:00 PM", "12:30 ص"... All
@@ -134,7 +134,7 @@ declare
   marker text;
 begin
   if m is null then
-    return p_date::timestamp at time zone 'Asia/Riyadh';
+    return p_date::timestamp at time zone 'Asia/Gaza';
   end if;
   h := m[1]::int;
   mi := m[2]::int;
@@ -144,7 +144,7 @@ begin
   elsif marker in ('ص', 'am') then
     if h = 12 then h := 0; end if;
   end if;
-  return (p_date + make_interval(hours => h, mins => mi))::timestamp at time zone 'Asia/Riyadh';
+  return (p_date + make_interval(hours => h, mins => mi))::timestamp at time zone 'Asia/Gaza';
 end;
 $$;
 

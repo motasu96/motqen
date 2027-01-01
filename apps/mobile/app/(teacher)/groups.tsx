@@ -19,6 +19,7 @@ import PulseBadge from "../../components/PulseBadge";
 import { Button, Card, Chip, ChipRow, Empty, Field, Loading, Muted, Pill, Screen, Segmented } from "../../components/staff/ui";
 import { fonts, Palette, radius, useTheme } from "../../lib/theme";
 import { formatTimeSlot } from "../../lib/timeSlots";
+import { getGroupMeetingUrls, getMyMeetingUrl, meetingProvider, normalizeMeetingUrl, updateGroupMeetingUrl } from "../../lib/staff/meetingLinks";
 
 const DAYS = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
 const TIME_SLOTS = ["4:00 م", "5:30 م", "7:00 م", "8:30 م"];
@@ -156,6 +157,74 @@ function GroupAttendancePanel({
   );
 }
 
+// Where a circle meets: its own link if it has one, otherwise the teacher's
+// link, otherwise the built-in room.
+function GroupMeetingLink({ groupId, url, teacherUrl, onSaved }: { groupId: string; url: string | null; teacherUrl: string | null; onSaved: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(url ?? "");
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    const normalized = value.trim() ? normalizeMeetingUrl(value) : null;
+    if (value.trim() && !normalized) {
+      Alert.alert("رابط غير صالح", "أدخل رابط Google Meet أو Zoom، مثل https://meet.google.com/abc-defg-hij");
+      return;
+    }
+    setSaving(true);
+    const ok = await updateGroupMeetingUrl(supabase, groupId, normalized);
+    setSaving(false);
+    if (!ok) {
+      Alert.alert("تعذّر الحفظ", "تعذّر حفظ الرابط، حاول مرة أخرى");
+      return;
+    }
+    setEditing(false);
+    onSaved();
+  }
+
+  return (
+    <View style={{ gap: 8 }}>
+      <Muted>
+        الدخول عبر:{" "}
+        {url
+          ? `رابط خاص بالحلقة (${meetingProvider(url)})`
+          : teacherUrl
+            ? `رابطك الأساسي (${meetingProvider(teacherUrl)})`
+            : "غرفة متقن (لم تضف رابطًا)"}
+      </Muted>
+      {editing ? (
+        <>
+          <Field
+            value={value}
+            onChangeText={setValue}
+            placeholder="https://meet.google.com/abc-defg-hij"
+            hint="اتركه فارغًا لاستخدام رابطك الأساسي من صفحة الجدول."
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={{ textAlign: "left", writingDirection: "ltr" }}
+          />
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <Button label="حفظ الرابط" small onPress={save} loading={saving} />
+            <Button label="إلغاء" variant="outline" small onPress={() => setEditing(false)} />
+          </View>
+        </>
+      ) : (
+        <Button
+          label="تغيير رابط الحلقة"
+          variant="outline"
+          icon="link-outline"
+          small
+          style={{ alignSelf: "flex-start" }}
+          onPress={() => {
+            setValue(url ?? "");
+            setEditing(true);
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
 function CreateGroupSheet({ teacherId, onClose, onCreated }: { teacherId: string; onClose: () => void; onCreated: () => void }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
@@ -238,7 +307,7 @@ function CreateGroupSheet({ teacherId, onClose, onCreated }: { teacherId: string
               <Chip key={d} label={d} active={day === i} onPress={() => setDay(i)} />
             ))}
           </View>
-          <Text style={styles.label}>الوقت</Text>
+          <Text style={styles.label}>الوقت (بتوقيت غزة)</Text>
           <View style={styles.wrap}>
             {TIME_SLOTS.map((t) => (
               <Chip key={t} label={t} active={time === t} onPress={() => setTime(t)} />
@@ -260,6 +329,8 @@ export default function TeacherGroups() {
   const liveRooms = useLiveRooms();
 
   const [groups, setGroups] = useState<GroupWithMembers[]>([]);
+  const [groupUrls, setGroupUrls] = useState<Map<string, string>>(new Map());
+  const [teacherUrl, setTeacherUrl] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [openAttendance, setOpenAttendance] = useState<string | null>(openLog ?? null);
   const [showCreate, setShowCreate] = useState(false);
@@ -269,7 +340,10 @@ export default function TeacherGroups() {
       if (teacherReady) setReady(true);
       return;
     }
-    setGroups(await listTeacherGroups(supabase, teacherId));
+    const [rows, link] = await Promise.all([listTeacherGroups(supabase, teacherId), getMyMeetingUrl(supabase, teacherId)]);
+    setGroupUrls(await getGroupMeetingUrls(supabase, rows.map((g) => g.id)));
+    setTeacherUrl(link);
+    setGroups(rows);
     setReady(true);
   }, [teacherId, teacherReady]);
 
@@ -330,6 +404,7 @@ export default function TeacherGroups() {
                 {DAYS[g.day_of_week] ?? ""} · {formatTimeSlot(g.session_time)} · السعة: {g.capacity}
               </Muted>
               <Muted>المسجلون: {g.enrolledNames.length ? g.enrolledNames.join("، ") : "—"}</Muted>
+              <GroupMeetingLink groupId={g.id} url={groupUrls.get(g.id) ?? null} teacherUrl={teacherUrl} onSaved={load} />
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 <Button
                   label="بدء الحصة الجماعية"
