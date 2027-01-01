@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { programs } from "@/data/programs";
+import { openPrograms } from "@/data/programs";
 import ProgramCard from "@/components/ProgramCard";
 import { Eyebrow, SectionHeading, Stat } from "@/components/ui";
 import QuranTicker from "@/components/QuranTicker";
@@ -130,7 +130,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <div className="container-page">
           <SectionHeading eyebrow={t("programsEyebrow")} title={t("programsTitle")} />
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {programs.slice(0, 6).map((p) => (
+            {openPrograms.slice(0, 6).map((p) => (
               <ProgramCard key={p.slug} program={p} />
             ))}
           </div>

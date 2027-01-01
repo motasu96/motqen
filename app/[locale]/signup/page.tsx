@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
 import Logo from "@/components/Logo";
 import PasswordInput from "@/components/PasswordInput";
-import { programs } from "@/data/programs";
+import { openPrograms } from "@/data/programs";
 import { COUNTRIES, countryFlagEmoji, getCountryByIso } from "@/data/countries";
 import { IconCheck, IconFamily, IconStar, IconUsers } from "@/components/icons";
 import { useToast } from "@/components/Toast";
@@ -70,8 +70,8 @@ function SignupFlow() {
   // actually completed, so a program preselected via ?program= on the
   // very first step isn't wiped out before the student has answered.
   const availablePrograms = useMemo(() => {
-    if (!studentType) return programs;
-    return programs.filter((p) => {
+    if (!studentType) return openPrograms;
+    return openPrograms.filter((p) => {
       if (p.category === "women") return studentType === "female";
       if (p.category === "children") return ageGroup === "child";
       if (p.category === "adults") return ageGroup === "adult";
@@ -97,7 +97,7 @@ function SignupFlow() {
   const stepKind = steps[Math.min(step, steps.length - 1)];
 
   const selectedProgram = useMemo(() => {
-    const p = programs.find((p) => p.slug === programSlug);
+    const p = openPrograms.find((p) => p.slug === programSlug);
     return p ? localize(p, locale) : undefined;
   }, [programSlug, locale]);
 

@@ -12,7 +12,7 @@ export default function ProgramDetailScreen() {
   const router = useRouter();
   const program = getProgramBySlug(slug);
 
-  if (!program) {
+  if (!program || program.paused) {
     return (
       <View style={styles.screen}>
         <Text style={styles.notFound}>لم يتم العثور على البرنامج</Text>

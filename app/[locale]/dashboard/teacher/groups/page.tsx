@@ -495,7 +495,8 @@ function TeacherGroupsPageInner() {
                   value={form.programSlug}
                   onChange={(e) => setForm({ ...form, programSlug: e.target.value, courseSlug: "" })}
                 >
-                  {programs.map((p0) => {
+                  {/* A circle already in a paused program keeps its option while being edited. */}
+                  {programs.filter((p) => !p.paused || p.slug === form.programSlug).map((p0) => {
                     const p = localize(p0, locale);
                     return (
                       <option key={p.slug} value={p.slug}>

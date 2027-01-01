@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { programs } from "@/data/programs";
+import { openPrograms } from "@/data/programs";
 import ProgramCard from "@/components/ProgramCard";
 import { Breadcrumb } from "@/components/ui";
 import EmptyState from "@/components/EmptyState";
@@ -20,12 +20,12 @@ export default function ProgramsPage() {
     { key: "all", label: t("filterAll") },
     { key: "children", label: t("filterChildren") },
     { key: "adults", label: t("filterAdults") },
-    { key: "women", label: t("filterWomen") },
+    ...(openPrograms.some((p) => p.category === "women") ? [{ key: "women" as const, label: t("filterWomen") }] : []),
   ];
 
   const filtered = useMemo(() => {
-    if (filter === "all") return programs;
-    return programs.filter((p) => p.category === filter || p.category === "all");
+    if (filter === "all") return openPrograms;
+    return openPrograms.filter((p) => p.category === filter || p.category === "all");
   }, [filter]);
 
   return (

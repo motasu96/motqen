@@ -4,13 +4,13 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { getProgramBySlug, programs } from "@/data/programs";
+import { getProgramBySlug, openPrograms } from "@/data/programs";
 import { Breadcrumb } from "@/components/ui";
 import { IconCalendar, IconCheck, IconClock, IconHeart, IconUsers } from "@/components/icons";
 import { localize } from "@/lib/localize";
 
 export function generateStaticParams() {
-  return programs.map((p) => ({ slug: p.slug }));
+  return openPrograms.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({
@@ -20,7 +20,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug, locale } = await params;
   const program = getProgramBySlug(slug);
-  if (!program) return {};
+  if (!program || program.paused) return {};
   const p = localize(program, locale);
   const t = await getTranslations({ locale, namespace: "Site" });
   return {
@@ -36,7 +36,7 @@ export default async function ProgramDetailPage({
 }) {
   const { slug } = await params;
   const program = getProgramBySlug(slug);
-  if (!program) notFound();
+  if (!program || program.paused) notFound();
 
   return <ProgramDetailContent program={program} />;
 }
