@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
-import { UpcomingBooking } from "@/lib/supabase/bookings";
+import { listUnchargedBookingIds, UpcomingBooking } from "@/lib/supabase/bookings";
 import { getTeacherWhatsApps } from "@/lib/supabase/teachers";
 import { ADMIN_WHATSAPP_NUMBER, whatsappHref } from "@/lib/contact";
 import { IconWhatsApp } from "@/components/icons";
@@ -16,7 +16,7 @@ import { formatTimeSlot } from "@/lib/timeSlots";
 // with their upcoming bookings) and to any of their teachers who shared
 // a number.
 export default function PaidLessonsNotice({
-  upcoming,
+  upcoming: allUpcoming,
   studentName,
 }: {
   upcoming: UpcomingBooking[];
@@ -25,6 +25,23 @@ export default function PaidLessonsNotice({
   const locale = useLocale();
   const t = useTranslations("Dashboard.student");
   const [teacherWhatsApps, setTeacherWhatsApps] = useState<Map<string, string>>(new Map());
+
+  // Lessons taken from a package, and the free trial, need no payment step.
+  const [unchargedIds, setUnchargedIds] = useState<string[]>([]);
+  const upcoming = useMemo(() => allUpcoming.filter((b) => unchargedIds.includes(b.id)), [allUpcoming, unchargedIds]);
+  const allIdsKey = allUpcoming.map((b) => b.id).join(",");
+
+  useEffect(() => {
+    if (!allIdsKey) return;
+    let cancelled = false;
+    (async () => {
+      const ids = await listUnchargedBookingIds(createClient(), allIdsKey.split(","));
+      if (!cancelled) setUnchargedIds(ids);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [allIdsKey]);
 
   const teachers = useMemo(() => {
     const byId = new Map<string, string>();

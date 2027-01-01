@@ -5,6 +5,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useAuth } from "../lib/auth";
 import { cancelBooking, getMyStudentProfile, listUpcomingBookings, UpcomingBooking } from "../lib/studentProfile";
 import { createBooking, getTakenSlots } from "../lib/bookings";
+import { BookingCredit, getMyBookingCredit, LessonPackage, lessonsLabel, listActivePackages } from "../lib/packages";
 import { getTeacherAvailableTimes, getTeacherWhatsApp } from "../lib/teachers";
 import { ADMIN_WHATSAPP_NUMBER, openWhatsApp } from "../lib/contact";
 import { DEFAULT_AVAILABLE_TIMES, formatTimeSlot, platformNow } from "../lib/timeSlots";
@@ -54,6 +55,10 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
   const [submitting, setSubmitting] = useState(false);
   const [upcoming, setUpcoming] = useState<UpcomingBooking[]>([]);
   const [upcomingReady, setUpcomingReady] = useState(false);
+  // The student's private-lesson balance; null until read, or when packages are
+  // not in place yet, in which case booking is not blocked here.
+  const [credit, setCredit] = useState<BookingCredit | null>(null);
+  const [packages, setPackages] = useState<LessonPackage[]>([]);
   const liveRooms = useLiveRooms();
 
   const TIME_SLOTS = useMemo(() => availableTimes.map((hhmm) => ({ hhmm, label: formatTimeSlot(hhmm) })), [availableTimes]);
@@ -74,14 +79,16 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
     if (!studentId) return;
     let cancelled = false;
     (async () => {
-      const [taken, { fullName }, whatsapp] = await Promise.all([
+      const [taken, { fullName }, whatsapp, packagesOnOffer] = await Promise.all([
         getTakenSlots(teacherId, days[0].iso, days[days.length - 1].iso),
         getMyStudentProfile(studentId),
         getTeacherWhatsApp(teacherId),
+        listActivePackages(),
       ]);
       if (cancelled) return;
       setTakenSlots(taken);
       setTeacherWhatsApp(whatsapp);
+      setPackages(packagesOnOffer);
       setStudentName(fullName);
       setSlotsReady(true);
     })();
@@ -98,10 +105,17 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
     setUpcomingReady(true);
   }, [studentId]);
 
+  const loadCredit = useCallback(async () => {
+    const next = await getMyBookingCredit();
+    setCredit(next);
+    return next;
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       loadUpcoming();
-    }, [loadUpcoming])
+      loadCredit();
+    }, [loadUpcoming, loadCredit])
   );
 
   // Keeps "now" fresh so a today's slot that
@@ -123,7 +137,17 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
     return h * 60 + m <= gaza.minutes;
   }
 
+  const bookable = credit === null || credit.trialAvailable || credit.lessonsLeft > 0;
+
+  function alertNoCredit() {
+    Alert.alert("لا يوجد رصيد للحجز", "اشترك في باقة أولًا لتحجز حصصك الفردية.");
+  }
+
   function handleSelectSlot(hhmm: string) {
+    if (!bookable) {
+      alertNoCredit();
+      return;
+    }
     if (isSlotTaken(selectedDay, hhmm)) {
       Alert.alert("هذا الموعد محجوز", "الرجاء اختيار موعد آخر.");
       return;
@@ -156,15 +180,23 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
       setPendingSlot(null);
       return;
     }
+    if (error === "no_package") {
+      setPendingSlot(null);
+      alertNoCredit();
+      loadCredit();
+      return;
+    }
     if (error || !booking) {
       Alert.alert("تعذّر الحجز", "حاول مرة أخرى.");
       return;
     }
     setTakenSlots((prev) => new Set(prev).add(`${pendingSlot.day}__${pendingSlot.hhmm}`));
     // The booking itself is what makes the teacher's shared number readable (RLS).
-    const [, whatsapp] = await Promise.all([loadUpcoming(), getTeacherWhatsApp(teacherId)]);
+    const [, whatsapp, newCredit] = await Promise.all([loadUpcoming(), getTeacherWhatsApp(teacherId), loadCredit()]);
     setTeacherWhatsApp(whatsapp);
-    setLastBooked({ day: pendingSlot.day, time: formatTimeSlot(pendingSlot.hhmm) });
+    // With balances in place the lesson is already paid for, so there is no
+    // "contact us for the price" step.
+    if (credit === null && newCredit === null) setLastBooked({ day: pendingSlot.day, time: formatTimeSlot(pendingSlot.hhmm) });
     setConfirmedFlash(pendingSlot.hhmm);
     setPendingSlot(null);
     setTimeout(() => setConfirmedFlash(null), 1800);
@@ -178,6 +210,10 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
 
   function contactAdminForPricing() {
     openWhatsApp(ADMIN_WHATSAPP_NUMBER, `السلام عليكم، أرغب بمعرفة سعر الحصص الفردية مع ${teacherName} وطرق الدفع المتاحة.`);
+  }
+
+  function subscribe() {
+    openWhatsApp(ADMIN_WHATSAPP_NUMBER, `${greeting} أرغب بالاشتراك في باقة حصص فردية. ما طرق الدفع المتاحة؟`);
   }
 
   function contactAdminAboutBooking(day: string, time: string) {
@@ -209,6 +245,15 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
               next.delete(`${removed.date}__${removed.time}`);
               return next;
             });
+          }
+          const before = credit;
+          const after = await loadCredit();
+          if (before && after) {
+            const refunded = after.lessonsLeft > before.lessonsLeft || (after.trialAvailable && !before.trialAvailable);
+            Alert.alert(
+              "تم الإلغاء",
+              refunded ? "أُعيدت الحصة إلى رصيدك." : "الإلغاء قبل أقل من 24 ساعة لا تُعاد معه الحصة."
+            );
           }
         },
       },
@@ -256,24 +301,54 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
         </View>
       ) : (
         <>
-          <View style={styles.paidBox}>
-            <Text style={styles.paidTitle}>الحصص الفردية مدفوعة</Text>
-            <Text style={styles.note}>
-              لا يتم أي دفع عبر التطبيق. احجز موعدك ثم تواصل مع الإدارة عبر واتساب لمعرفة السعر وطرق الدفع.
-            </Text>
-            <View style={styles.whatsappRow}>
-              <TouchableOpacity style={styles.whatsappButton} onPress={contactAdminForPricing}>
-                <Ionicons name="logo-whatsapp" size={16} color="#fff" />
-                <Text style={styles.whatsappButtonText}>اسأل الإدارة عن السعر</Text>
-              </TouchableOpacity>
-              {teacherWhatsApp ? (
-                <TouchableOpacity style={styles.whatsappButton} onPress={contactTeacherForPricing}>
-                  <Ionicons name="logo-whatsapp" size={16} color="#fff" />
-                  <Text style={styles.whatsappButtonText}>تواصل مع {teacherName}</Text>
-                </TouchableOpacity>
-              ) : null}
+          {credit ? (
+            <View style={styles.paidBox}>
+              <Text style={styles.paidTitle}>
+                {credit.trialAvailable
+                  ? "أول حصة لك مجانية. احجز موعدك الآن."
+                  : credit.lessonsLeft > 0
+                    ? `رصيدك: ${lessonsLabel(credit.lessonsLeft)}`
+                    : "لا يوجد رصيد للحجز"}
+              </Text>
+              {bookable ? (
+                <Text style={styles.note}>إلغاء الحجز قبل 24 ساعة على الأقل من موعده يعيد الحصة إلى رصيدك.</Text>
+              ) : (
+                <>
+                  <Text style={styles.note}>اشترك في باقة لتحجز حصصك الفردية. يتم الدفع بالتواصل مع الإدارة عبر واتساب.</Text>
+                  {packages.map((p) => (
+                    <Text key={p.id} style={styles.note}>
+                      • {p.name}: {p.price_usd} دولار
+                    </Text>
+                  ))}
+                  <View style={styles.whatsappRow}>
+                    <TouchableOpacity style={styles.whatsappButton} onPress={subscribe}>
+                      <Ionicons name="logo-whatsapp" size={16} color="#fff" />
+                      <Text style={styles.whatsappButtonText}>اشترك عبر واتساب</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              )}
             </View>
-          </View>
+          ) : (
+            <View style={styles.paidBox}>
+              <Text style={styles.paidTitle}>الحصص الفردية مدفوعة</Text>
+              <Text style={styles.note}>
+                لا يتم أي دفع عبر التطبيق. احجز موعدك ثم تواصل مع الإدارة عبر واتساب لمعرفة السعر وطرق الدفع.
+              </Text>
+              <View style={styles.whatsappRow}>
+                <TouchableOpacity style={styles.whatsappButton} onPress={contactAdminForPricing}>
+                  <Ionicons name="logo-whatsapp" size={16} color="#fff" />
+                  <Text style={styles.whatsappButtonText}>اسأل الإدارة عن السعر</Text>
+                </TouchableOpacity>
+                {teacherWhatsApp ? (
+                  <TouchableOpacity style={styles.whatsappButton} onPress={contactTeacherForPricing}>
+                    <Ionicons name="logo-whatsapp" size={16} color="#fff" />
+                    <Text style={styles.whatsappButtonText}>تواصل مع {teacherName}</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+          )}
 
           <Text style={styles.note}>اختر يومًا ثم وقتًا متاحًا لدى المعلم، ثم أكّد الحجز. الأوقات بتوقيت غزة.</Text>
 

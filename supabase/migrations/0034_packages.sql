@@ -26,6 +26,9 @@
 -- Slot times are plain "HH:MM" text with no timezone, so the 24-hour rule
 -- reads them as Gaza time: see public.booking_starts_at below.
 --
+-- Running this file is what puts packages live: the three packages below show
+-- on the Prices page at once, and from then on a private lesson needs a balance.
+--
 -- Run this in the Supabase SQL Editor after 0001-0033.
 
 -- 1. Catalogue --------------------------------------------------------------
@@ -39,6 +42,8 @@ create table if not exists public.packages (
   lessons_count int not null check (lessons_count > 0),
   price_usd numeric(8, 2) not null check (price_usd >= 0),
   validity_days int not null default 30 check (validity_days > 0),
+  -- Extra days after validity_days to use up lessons the student missed.
+  grace_days int not null default 7 check (grace_days >= 0),
   is_active boolean not null default true,
   sort_order int not null default 0,
   created_at timestamptz not null default now()
@@ -57,15 +62,15 @@ create policy "packages: admins manage" on public.packages
 grant select on public.packages to anon;
 grant select, insert, update, delete on public.packages to authenticated;
 
--- Example packages, switched OFF and priced 0 so nothing appears publicly
--- until you set real prices in the admin dashboard and activate them.
-insert into public.packages (name, name_en, lessons_count, price_usd, validity_days, is_active, sort_order)
-select v.name, v.name_en, v.lessons_count, 0, v.validity_days, false, v.sort_order
+-- The monthly packages and their public prices, each valid 30 days plus the
+-- 7 extra ones. Edit them any time in the admin dashboard.
+insert into public.packages (name, name_en, description, description_en, lessons_count, price_usd, sort_order)
+select v.name, v.name_en, v.description, v.description_en, v.lessons_count, v.price_usd, v.sort_order
 from (values
-  ('الباقة الشهرية', 'Monthly package', 4, 30, 1),
-  ('الباقة المكثفة', 'Intensive package', 8, 30, 2),
-  ('الباقة الربع سنوية', 'Quarterly package', 24, 90, 3)
-) as v(name, name_en, lessons_count, validity_days, sort_order)
+  ('باقة 4 حصص', '4-lesson package', 'حصة واحدة كل أسبوع', 'One lesson a week', 4, 24, 1),
+  ('باقة 8 حصص', '8-lesson package', 'حصتان كل أسبوع', 'Two lessons a week', 8, 44, 2),
+  ('باقة 12 حصة', '12-lesson package', 'ثلاث حصص كل أسبوع', 'Three lessons a week', 12, 60, 3)
+) as v(name, name_en, description, description_en, lessons_count, price_usd, sort_order)
 where not exists (select 1 from public.packages);
 
 -- 2. What each student has bought ----------------------------------------------
@@ -342,7 +347,7 @@ begin
     payment_method, expires_at, activated_by, note
   ) values (
     p_student_id, pkg.id, pkg.name, pkg.lessons_count, coalesce(p_price, pkg.price_usd),
-    p_payment_method, now() + make_interval(days => pkg.validity_days), auth.uid(), p_note
+    p_payment_method, now() + make_interval(days => pkg.validity_days + pkg.grace_days), auth.uid(), p_note
   )
   returning id into new_id;
 

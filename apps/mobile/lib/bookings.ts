@@ -42,7 +42,7 @@ export async function createBooking(params: {
   teacherId: string;
   date: string;
   time: string;
-}): Promise<{ booking: BookingRow | null; error: "slot_taken" | "unknown" | null }> {
+}): Promise<{ booking: BookingRow | null; error: "slot_taken" | "no_package" | "unknown" | null }> {
   const { data, error } = await supabase
     .from("bookings")
     .insert({
@@ -56,6 +56,7 @@ export async function createBooking(params: {
 
   if (error) {
     if (error.code === "23505") return { booking: null, error: "slot_taken" };
+    if (error.message?.includes("NO_ACTIVE_PACKAGE")) return { booking: null, error: "no_package" };
     return { booking: null, error: "unknown" };
   }
   return { booking: data as BookingRow, error: null };

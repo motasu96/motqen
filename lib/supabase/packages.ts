@@ -9,6 +9,7 @@ export type PackageRow = {
   lessons_count: number;
   price_usd: number;
   validity_days: number;
+  grace_days: number;
   is_active: boolean;
   sort_order: number;
 };
@@ -21,6 +22,7 @@ export type PackageInput = {
   lessons_count: number;
   price_usd: number;
   validity_days: number;
+  grace_days: number;
   is_active: boolean;
   sort_order: number;
 };
@@ -56,7 +58,7 @@ export function subscriptionState(p: Pick<StudentPackageRow, "status" | "lessons
 }
 
 const PACKAGE_COLUMNS =
-  "id, name, name_en, description, description_en, lessons_count, price_usd, validity_days, is_active, sort_order";
+  "id, name, name_en, description, description_en, lessons_count, price_usd, validity_days, grace_days, is_active, sort_order";
 
 // Every package, active or not (an admin session; everyone else only ever
 // sees the active ones through Row Level Security).
@@ -190,6 +192,12 @@ export async function listActivePackages(supabase: SupabaseClient): Promise<Pack
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
   return ((data ?? []) as PackageRow[]).map((p) => ({ ...p, price_usd: Number(p.price_usd) }));
+}
+
+// Students from Gaza pay half. Not advertised: the admin applies it when
+// activating a package.
+export function gazaPrice(price: number): number {
+  return Math.round(price * 50) / 100;
 }
 
 export function pricePerLesson(p: Pick<PackageRow, "price_usd" | "lessons_count">): number {

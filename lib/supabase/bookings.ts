@@ -93,6 +93,19 @@ export async function listUpcomingBookings(supabase: SupabaseClient, studentId: 
   });
 }
 
+// Which of these bookings were charged neither to a package nor to the free
+// trial, so still need the "contact us for the price" step. Before migration
+// 0034 there are no packages and that is all of them.
+export async function listUnchargedBookingIds(supabase: SupabaseClient, ids: string[]): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("id")
+    .in("id", ids)
+    .is("student_package_id", null)
+    .eq("is_trial", false);
+  return error ? ids : (data ?? []).map((b) => b.id as string);
+}
+
 export async function cancelBooking(supabase: SupabaseClient, bookingId: string): Promise<boolean> {
   const { error } = await supabase.from("bookings").update({ status: "cancelled" }).eq("id", bookingId);
   return !error;
