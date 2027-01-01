@@ -13,7 +13,7 @@ const ACCENT_THEMES = [
   { id: "sand-to-blue", from: "#3E5151", to: "#DECBA4", nameKey: "accentSandToBlue" },
 ] as const;
 
-export default function AccentPicker({ className = "" }: { className?: string }) {
+export default function AccentPicker({ className = "", up = false }: { className?: string; up?: boolean }) {
   const t = useTranslations("Theme");
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
@@ -76,7 +76,7 @@ export default function AccentPicker({ className = "" }: { className?: string })
       {open && (
         <div
           role="menu"
-          className="animate-fade-up absolute end-0 top-full z-50 mt-2 w-64 rounded-2xl border border-line bg-card p-3 shadow-soft"
+          className={`animate-fade-up absolute end-0 z-50 w-64 rounded-2xl border border-line bg-card p-3 shadow-soft ${up ? "bottom-full mb-2" : "top-full mt-2"}`}
         >
           <p className="mb-2 px-1 text-xs font-bold text-ink-soft">{t("accentPickerTitle")}</p>
           <div className="flex flex-col gap-1">

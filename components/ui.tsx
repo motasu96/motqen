@@ -9,16 +9,19 @@ export function Eyebrow({ children }: { children: ReactNode }) {
 export function SectionHeading({
   eyebrow,
   title,
+  desc,
   align = "center",
 }: {
   eyebrow?: string;
+  desc?: string;
   title: ReactNode;
   align?: "center" | "start";
 }) {
   return (
     <div className={`mb-10 flex flex-col gap-3 ${align === "center" ? "items-center text-center" : "items-start text-start"}`}>
       {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-      <h2 className="text-2xl font-extrabold leading-snug text-ink sm:text-3xl md:text-4xl">{title}</h2>
+      <h2 className="text-3xl font-bold leading-snug text-ink sm:text-4xl lg:text-[42px]">{title}</h2>
+      {desc && <p className="text-lg text-ink-soft">{desc}</p>}
     </div>
   );
 }

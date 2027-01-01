@@ -9,7 +9,7 @@ export default function Logo({ className = "" }: { className?: string }) {
         width={900}
         height={348}
         priority
-        className="h-9 w-auto object-contain"
+        className="h-10 w-auto object-contain sm:h-12"
       />
     </span>
   );
