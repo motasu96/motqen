@@ -16,6 +16,8 @@ import { teacherRoomHref } from "../../lib/staff/roomLink";
 import LogLessonForm from "../../components/staff/LogLessonForm";
 import PulseBadge from "../../components/PulseBadge";
 import { Button, Card, Empty, Loading, Muted, Pill, Row, Screen, SectionTitle, StatGrid, StatTile } from "../../components/staff/ui";
+import { formatTimeSlot, platformNow } from "../../lib/timeSlots";
+import { HOMEWORK_ENABLED } from "../../lib/features";
 
 const STATUS_LABEL: Record<TeacherRecentStudent["status"], string> = {
   regular: "منتظم",
@@ -47,7 +49,7 @@ function SessionToLog({
   return (
     <View style={{ gap: 10 }}>
       <Row
-        title={`${booking.date} — ${booking.time}`}
+        title={`${booking.date} — ${formatTimeSlot(booking.time)}`}
         subtitle={`مع ${booking.studentName || "—"}`}
         trailing={
           !open ? (
@@ -114,7 +116,7 @@ export default function TeacherHome() {
     }, [load])
   );
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = platformNow().iso;
   // A session the teacher just left via "log on leave" belongs in the
   // "to log" list immediately, even if it is still today by date alone.
   const isPast = (b: TeacherBooking) => b.date < today || b.id === openLog;
@@ -140,7 +142,9 @@ export default function TeacherHome() {
           <StatGrid>
             <StatTile icon="people-outline" value={n(stats?.totalStudents)} label="إجمالي الطلاب" />
             <StatTile icon="calendar-outline" value={n(stats?.todaySessions)} label="حصص اليوم" />
-            <StatTile icon="clipboard-outline" value={n(stats?.pendingHomework)} label="واجبات بانتظار المراجعة" />
+            {HOMEWORK_ENABLED && (
+              <StatTile icon="clipboard-outline" value={n(stats?.pendingHomework)} label="واجبات بانتظار المراجعة" />
+            )}
             <StatTile icon="stats-chart-outline" value={n(stats?.completedSessions)} label="حصص مكتملة" />
           </StatGrid>
 
@@ -170,7 +174,7 @@ export default function TeacherHome() {
               upcoming.map((b) => (
                 <Row
                   key={b.id}
-                  title={`${b.date} — ${b.time}`}
+                  title={`${b.date} — ${formatTimeSlot(b.time)}`}
                   subtitle={`مع ${b.studentName || "—"}`}
                   trailing={
                     <View style={{ alignItems: "flex-end", gap: 6 }}>

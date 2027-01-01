@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { UpcomingBooking } from "@/lib/supabase/bookings";
 import { getTeacherWhatsApps } from "@/lib/supabase/teachers";
 import { ADMIN_WHATSAPP_NUMBER, whatsappHref } from "@/lib/contact";
 import { IconWhatsApp } from "@/components/icons";
+import { formatTimeSlot } from "@/lib/timeSlots";
 
 // Private lessons used to be free. A student who already had private
 // bookings before that changed never goes through the booking flow's
@@ -21,6 +22,7 @@ export default function PaidLessonsNotice({
   upcoming: UpcomingBooking[];
   studentName: string | null;
 }) {
+  const locale = useLocale();
   const t = useTranslations("Dashboard.student");
   const [teacherWhatsApps, setTeacherWhatsApps] = useState<Map<string, string>>(new Map());
 
@@ -47,7 +49,7 @@ export default function PaidLessonsNotice({
 
   const nameParams = { hasName: studentName ? "yes" : "no", student: studentName ?? "" };
   const bookingsList = upcoming
-    .map((b) => t("paidNoticeBookingItem", { teacher: b.teacherName, date: b.date, time: b.time }))
+    .map((b) => t("paidNoticeBookingItem", { teacher: b.teacherName, date: b.date, time: formatTimeSlot(b.time, locale) }))
     .join(t("paidNoticeBookingSeparator"));
   const adminHref = whatsappHref(ADMIN_WHATSAPP_NUMBER, t("paidNoticeAdminMessage", { ...nameParams, bookings: bookingsList }));
 

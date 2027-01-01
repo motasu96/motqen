@@ -75,25 +75,25 @@ export default function TeacherDetailScreen() {
           {onlineTeacherIds.has(teacher.id) && isWithinAvailableWindow(teacher.availableTimes, now) && (
             <PulseBadge color="emerald" label="متاح الآن" />
           )}
-          <Stars value={teacher.stats.rating} color={colors.gold} />
+          {teacher.stats.rating === null ? (
+            <Text style={styles.title}>لا توجد تقييمات بعد</Text>
+          ) : (
+            <Stars value={teacher.stats.rating} color={colors.gold} />
+          )}
 
           <View style={styles.statsGrid}>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>+{teacher.stats.students}</Text>
-              <Text style={styles.statLabel}>الطلاب</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>+{teacher.stats.yearsExperience}</Text>
-              <Text style={styles.statLabel}>سنوات الخبرة</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>+{teacher.stats.completedSessions}</Text>
-              <Text style={styles.statLabel}>الحصص المكتملة</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{teacher.stats.rating}</Text>
-              <Text style={styles.statLabel}>التقييم</Text>
-            </View>
+            {[
+              { value: teacher.stats.students, label: "الطلاب" },
+              { value: teacher.stats.yearsExperience, label: "سنوات الخبرة" },
+              { value: teacher.stats.completedSessions, label: "الحصص المكتملة" },
+            ]
+              .filter((s) => s.value > 0)
+              .map((s) => (
+                <View key={s.label} style={styles.statItem}>
+                  <Text style={styles.statValue}>{s.value}</Text>
+                  <Text style={styles.statLabel}>{s.label}</Text>
+                </View>
+              ))}
           </View>
         </View>
 

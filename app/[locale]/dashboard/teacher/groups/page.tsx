@@ -10,7 +10,7 @@ import { useTeacherLogout } from "@/lib/supabase/useTeacherLogout";
 import { useTeacherProfile } from "@/lib/supabase/useTeacherProfile";
 import { createClient } from "@/lib/supabase/client";
 import { getMyTeacherId } from "@/lib/supabase/teacherStudents";
-import { createGroup, deleteGroup, GroupWithMembers, listTeacherGroups } from "@/lib/supabase/groups";
+import { groupDays, createGroup, deleteGroup, GroupWithMembers, listTeacherGroups } from "@/lib/supabase/groups";
 import {
   getGroupAttendanceForDate,
   listGroupAttendanceDates,
@@ -24,25 +24,32 @@ import { useToast } from "@/components/Toast";
 import { programs } from "@/data/programs";
 import { localize } from "@/lib/localize";
 import { IconCalendar, IconClock, IconFamily, IconX } from "@/components/icons";
+import { CircleSeason, isRamadanSeason } from "@/lib/ramadan";
+import { formatTimeSlot, GROUP_TIME_OPTIONS, platformNow } from "@/lib/timeSlots";
+import GroupMeetingLink from "@/components/dashboard/GroupMeetingLink";
+import { getGroupMeetingUrls, getMyMeetingUrl } from "@/lib/supabase/meetingLinks";
+import LocalTime from "@/components/dashboard/LocalTime";
 
 type FormState = {
   title: string;
   titleEn: string;
   programSlug: string;
   courseSlug: string;
-  dayOfWeek: number;
+  days: number[];
+  season: CircleSeason | "";
   sessionTime: string;
   capacity: string;
 };
 
-function emptyForm(defaultTime: string): FormState {
+function emptyForm(): FormState {
   return {
     title: "",
     titleEn: "",
     programSlug: programs[0]?.slug ?? "",
     courseSlug: "",
-    dayOfWeek: 0,
-    sessionTime: defaultTime,
+    days: [0],
+    season: "",
+    sessionTime: "16:00",
     capacity: "6",
   };
 }
@@ -61,7 +68,7 @@ function GroupAttendancePanel({
   const t = useTranslations("Dashboard.teacher");
   const tc = useTranslations("Dashboard.common");
   const { showToast } = useToast();
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = platformNow().iso;
 
   const [sessionDate, setSessionDate] = useState(initialDate ?? todayIso);
   const [records, setRecords] = useState<Map<string, StudentAttendance>>(new Map());
@@ -252,29 +259,33 @@ function TeacherGroupsPageInner() {
   const handleLogout = useTeacherLogout();
   const { name: teacherName, title: teacherTitle } = useTeacherProfile();
   const locale = useLocale();
+  const tr = useTranslations("Ramadan");
   const t = useTranslations("Dashboard.teacher");
   const tc = useTranslations("Dashboard.common");
   const { showToast } = useToast();
   const dayLabels = tc.raw("weekDaysSaturdayFirst") as string[];
   const liveRooms = useLiveRooms();
-  const timeSlots = tc.raw("timeSlots") as string[];
   const searchParams = useSearchParams();
   const openLogId = searchParams.get("openLog");
   const openLogDate = searchParams.get("date");
 
   const [teacherId, setTeacherId] = useState<string | null>(null);
   const [groups, setGroups] = useState<GroupWithMembers[]>([]);
+  const [groupUrls, setGroupUrls] = useState<Map<string, string>>(new Map());
+  const [teacherUrl, setTeacherUrl] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [actingOn, setActingOn] = useState<string | null>(null);
   const [openAttendanceGroupId, setOpenAttendanceGroupId] = useState<string | null>(openLogId);
 
   const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState<FormState>(emptyForm(timeSlots[0] ?? ""));
+  const [form, setForm] = useState<FormState>(emptyForm());
   const [saving, setSaving] = useState(false);
 
   async function loadGroups(tId: string) {
     const supabase = createClient();
-    const rows = await listTeacherGroups(supabase, tId);
+    const [rows, url] = await Promise.all([listTeacherGroups(supabase, tId), getMyMeetingUrl(supabase, tId)]);
+    setGroupUrls(await getGroupMeetingUrls(supabase, rows.map((g) => g.id)));
+    setTeacherUrl(url);
     setGroups(rows);
     setReady(true);
   }
@@ -308,14 +319,14 @@ function TeacherGroupsPageInner() {
   }, []);
 
   function openCreate() {
-    setForm(emptyForm(timeSlots[0] ?? ""));
+    setForm(emptyForm());
     setShowCreate(true);
   }
 
   async function handleCreate() {
     if (!teacherId) return;
     const capacity = Number(form.capacity);
-    if (!form.title.trim() || !form.programSlug || !capacity || capacity <= 0) {
+    if (!form.title.trim() || !form.programSlug || form.days.length === 0 || !capacity || capacity <= 0) {
       showToast(t("errorGroupFields"), "error");
       return;
     }
@@ -326,7 +337,8 @@ function TeacherGroupsPageInner() {
       titleEn: form.titleEn.trim(),
       programSlug: form.programSlug,
       courseSlug: form.courseSlug || undefined,
-      dayOfWeek: form.dayOfWeek,
+      days: form.days,
+      season: form.season || null,
       sessionTime: form.sessionTime,
       capacity,
     });
@@ -362,6 +374,8 @@ function TeacherGroupsPageInner() {
         )}
       </div>
 
+      <p className="mb-4 text-xs text-ink-soft">{tc("gazaTimeNote")}</p>
+
       {!ready ? null : groups.length === 0 ? (
         <div className="card p-6">
           <p className="text-sm text-ink-soft">{t("noGroupsYetTeacher")}</p>
@@ -374,7 +388,7 @@ function TeacherGroupsPageInner() {
             const course = program?.courses?.find((c) => c.slug === g.course_slug);
             const courseTitle = course ? localize(course, locale).title : null;
             const title = locale === "en" && g.title_en ? g.title_en : g.title;
-            const dayLabel = dayLabels[g.day_of_week] ?? "";
+            const dayLabel = groupDays(g).map((d) => dayLabels[d]).join("، ");
 
             return (
               <div key={g.id} className="card flex flex-col gap-4 p-6">
@@ -387,6 +401,7 @@ function TeacherGroupsPageInner() {
                       <div className="mb-1.5 flex flex-wrap gap-1.5">
                         <span className="badge w-fit">{programTitle}</span>
                         {courseTitle && <span className="badge w-fit">{courseTitle}</span>}
+                        {g.season && <span className="badge w-fit">{tr(g.season === "last_ten" ? "lastTen" : "circle")}</span>}
                       </div>
                       <h3 className="text-base font-extrabold leading-snug text-ink">{title}</h3>
                       {(liveRooms.get(g.id)?.studentCount ?? 0) > 0 && (
@@ -401,13 +416,27 @@ function TeacherGroupsPageInner() {
 
                 <div className="flex flex-col gap-2 border-y border-line py-4 text-sm">
                   <div className="flex items-center gap-2 text-ink-soft">
-                    <IconCalendar className="h-4 w-4 text-gold" />
-                    {dayLabel} · {g.session_time}
+                    <IconCalendar className="h-4 w-4 shrink-0 text-gold" />
+                    {dayLabel} · {formatTimeSlot(g.session_time, locale)}
+                    <LocalTime time={g.session_time} />
                   </div>
                   <div className="flex items-center gap-2 text-ink-soft">
                     <IconClock className="h-4 w-4 text-gold" />
                     {tc("capacityLabel")}: {g.capacity}
                   </div>
+                  <GroupMeetingLink
+                    groupId={g.id}
+                    url={groupUrls.get(g.id) ?? null}
+                    teacherUrl={teacherUrl}
+                    onSaved={(url) =>
+                      setGroupUrls((prev) => {
+                        const next = new Map(prev);
+                        if (url) next.set(g.id, url);
+                        else next.delete(g.id);
+                        return next;
+                      })
+                    }
+                  />
                 </div>
 
                 <div>
@@ -532,27 +561,54 @@ function TeacherGroupsPageInner() {
                 );
               })()}
 
-              <div className="grid gap-4 sm:grid-cols-3">
+              {isRamadanSeason() && (
                 <div className="flex flex-col gap-2">
-                  <label className="text-sm font-bold text-ink">{t("groupFieldDay")}</label>
+                  <label className="text-sm font-bold text-ink">{t("groupFieldSeason")}</label>
                   <select
                     className="input"
-                    value={form.dayOfWeek}
-                    onChange={(e) => setForm({ ...form, dayOfWeek: Number(e.target.value) })}
+                    value={form.season}
+                    onChange={(e) => {
+                      const season = e.target.value as CircleSeason | "";
+                      // Ramadan circles usually meet Saturday to Wednesday; the days stay editable.
+                      setForm({ ...form, season, days: season && form.days.length === 1 ? [0, 1, 2, 3, 4] : form.days });
+                    }}
                   >
-                    {dayLabels.map((label, i) => (
-                      <option key={label} value={i}>
-                        {label}
-                      </option>
-                    ))}
+                    <option value="">{t("groupSeasonNone")}</option>
+                    <option value="ramadan">{tr("circle")}</option>
+                    <option value="last_ten">{tr("lastTen")}</option>
                   </select>
                 </div>
+              )}
+
+              <div className="flex flex-col gap-2" role="group" aria-label={t("groupFieldDay")}>
+                <span className="text-sm font-bold text-ink">{t("groupFieldDay")}</span>
+                <div className="flex flex-wrap gap-2">
+                  {dayLabels.map((label, i) => {
+                    const on = form.days.includes(i);
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setForm({ ...form, days: on ? form.days.filter((d) => d !== i) : [...form.days, i].sort() })}
+                        className={`rounded-pill px-3 py-1.5 text-xs font-bold transition-colors ${
+                          on ? "bg-gold-gradient text-white" : "border border-line bg-bg text-ink-soft hover:text-gold-dark"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
                   <label className="text-sm font-bold text-ink">{t("groupFieldTime")}</label>
                   <select className="input" value={form.sessionTime} onChange={(e) => setForm({ ...form, sessionTime: e.target.value })}>
-                    {timeSlots.map((time) => (
+                    {GROUP_TIME_OPTIONS.map((time) => (
                       <option key={time} value={time}>
-                        {time}
+                        {formatTimeSlot(time, locale)}
                       </option>
                     ))}
                   </select>

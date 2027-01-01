@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "./client";
+import { platformNow } from "@/lib/timeSlots";
 
 // Two app-wide Realtime Presence channels (no database tables involved —
 // presence state lives only as long as the websocket connection does):
@@ -110,7 +111,7 @@ export function useLiveRooms(): Map<string, LiveRoomInfo> {
 // the current time of day falls inside one of their declared available
 // slots (each slot covers a one-hour booking window from its start time).
 export function isWithinAvailableWindow(times: string[], now: Date): boolean {
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const nowMinutes = platformNow(now).minutes;
   return times.some((slot) => {
     const [h, m] = slot.split(":").map(Number);
     const start = h * 60 + m;

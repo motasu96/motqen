@@ -9,6 +9,7 @@ import { listStudentGroupAttendance } from "../lib/groups";
 import { useLiveRooms } from "../lib/presence";
 import PulseBadge from "../components/PulseBadge";
 import { fonts, Palette, radius, shadow, useTheme } from "../lib/theme";
+import { formatTimeSlot } from "../lib/timeSlots";
 
 type HistoryItem = {
   id: string;
@@ -101,7 +102,7 @@ export default function LessonsScreen() {
                       {liveRooms.get(b.id)?.teacherPresent && <PulseBadge color="red" label="مباشر الآن" />}
                     </View>
                     <Text style={styles.meta}>
-                      الساعة {b.time} · مع {b.teacherName}
+                      الساعة {formatTimeSlot(b.time)} · مع {b.teacherName}
                     </Text>
                   </View>
                 </View>

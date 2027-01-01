@@ -7,7 +7,7 @@ import { useTeacher } from "../../lib/teacherContext";
 import { supabase } from "../../lib/supabase";
 import { useLiveRooms } from "../../lib/presence";
 import { programs } from "../../lib/programs";
-import { createGroup, deleteGroup, GroupWithMembers, listTeacherGroups } from "../../lib/staff/groups";
+import { groupDays, createGroup, deleteGroup, GroupWithMembers, listTeacherGroups } from "../../lib/staff/groups";
 import {
   getGroupAttendanceForDate,
   listGroupAttendanceDates,
@@ -18,10 +18,11 @@ import { isIsoDate, teacherRoomHref, todayIso } from "../../lib/staff/roomLink";
 import PulseBadge from "../../components/PulseBadge";
 import { Button, Card, Chip, ChipRow, Empty, Field, Loading, Muted, Pill, Screen, Segmented } from "../../components/staff/ui";
 import { fonts, Palette, radius, useTheme } from "../../lib/theme";
+import { formatTimeSlot, GROUP_TIME_OPTIONS } from "../../lib/timeSlots";
+import { CircleSeason, isRamadanSeason } from "../../lib/ramadan";
+import { getGroupMeetingUrls, getMyMeetingUrl, meetingProvider, normalizeMeetingUrl, updateGroupMeetingUrl } from "../../lib/staff/meetingLinks";
 
 const DAYS = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
-const TIME_SLOTS = ["4:00 م", "5:30 م", "7:00 م", "8:30 م"];
-
 const BLANK: StudentAttendance = { attended: true, recitationFrom: "", recitationTo: "", grade: "", notes: "" };
 
 function GroupAttendancePanel({
@@ -155,6 +156,74 @@ function GroupAttendancePanel({
   );
 }
 
+// Where a circle meets: its own link if it has one, otherwise the teacher's
+// link, otherwise the built-in room.
+function GroupMeetingLink({ groupId, url, teacherUrl, onSaved }: { groupId: string; url: string | null; teacherUrl: string | null; onSaved: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(url ?? "");
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    const normalized = value.trim() ? normalizeMeetingUrl(value) : null;
+    if (value.trim() && !normalized) {
+      Alert.alert("رابط غير صالح", "أدخل رابط Google Meet أو Zoom، مثل https://meet.google.com/abc-defg-hij");
+      return;
+    }
+    setSaving(true);
+    const ok = await updateGroupMeetingUrl(supabase, groupId, normalized);
+    setSaving(false);
+    if (!ok) {
+      Alert.alert("تعذّر الحفظ", "تعذّر حفظ الرابط، حاول مرة أخرى");
+      return;
+    }
+    setEditing(false);
+    onSaved();
+  }
+
+  return (
+    <View style={{ gap: 8 }}>
+      <Muted>
+        الدخول عبر:{" "}
+        {url
+          ? `رابط خاص بالحلقة (${meetingProvider(url)})`
+          : teacherUrl
+            ? `رابطك الأساسي (${meetingProvider(teacherUrl)})`
+            : "غرفة متقن (لم تضف رابطًا)"}
+      </Muted>
+      {editing ? (
+        <>
+          <Field
+            value={value}
+            onChangeText={setValue}
+            placeholder="https://meet.google.com/abc-defg-hij"
+            hint="اتركه فارغًا لاستخدام رابطك الأساسي من صفحة الجدول."
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={{ textAlign: "left", writingDirection: "ltr" }}
+          />
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <Button label="حفظ الرابط" small onPress={save} loading={saving} />
+            <Button label="إلغاء" variant="outline" small onPress={() => setEditing(false)} />
+          </View>
+        </>
+      ) : (
+        <Button
+          label="تغيير رابط الحلقة"
+          variant="outline"
+          icon="link-outline"
+          small
+          style={{ alignSelf: "flex-start" }}
+          onPress={() => {
+            setValue(url ?? "");
+            setEditing(true);
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
 function CreateGroupSheet({ teacherId, onClose, onCreated }: { teacherId: string; onClose: () => void; onCreated: () => void }) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
@@ -162,8 +231,9 @@ function CreateGroupSheet({ teacherId, onClose, onCreated }: { teacherId: string
   const [titleEn, setTitleEn] = useState("");
   const [programSlug, setProgramSlug] = useState(programs[0]?.slug ?? "");
   const [courseSlug, setCourseSlug] = useState("");
-  const [day, setDay] = useState(0);
-  const [time, setTime] = useState(TIME_SLOTS[0]);
+  const [days, setDays] = useState<number[]>([0]);
+  const [season, setSeason] = useState<CircleSeason | null>(null);
+  const [time, setTime] = useState("16:00");
   const [capacity, setCapacity] = useState("6");
   const [saving, setSaving] = useState(false);
 
@@ -171,8 +241,8 @@ function CreateGroupSheet({ teacherId, onClose, onCreated }: { teacherId: string
 
   async function create() {
     const cap = Number(capacity);
-    if (!title.trim() || !programSlug || !(cap > 0)) {
-      Alert.alert("بيانات ناقصة", "الرجاء تعبئة عنوان الحلقة والبرنامج.");
+    if (!title.trim() || !programSlug || days.length === 0 || !(cap > 0)) {
+      Alert.alert("بيانات ناقصة", "الرجاء تعبئة عنوان الحلقة والبرنامج واختيار يوم واحد على الأقل.");
       return;
     }
     setSaving(true);
@@ -182,7 +252,8 @@ function CreateGroupSheet({ teacherId, onClose, onCreated }: { teacherId: string
       titleEn: titleEn.trim(),
       programSlug,
       courseSlug: courseSlug || undefined,
-      dayOfWeek: day,
+      days,
+      season,
       sessionTime: time,
       capacity: cap,
     });
@@ -231,16 +302,46 @@ function CreateGroupSheet({ teacherId, onClose, onCreated }: { teacherId: string
               </View>
             </>
           )}
-          <Text style={styles.label}>اليوم</Text>
+          {isRamadanSeason() && (
+            <>
+              <Text style={styles.label}>نوع الحلقة</Text>
+              <View style={styles.wrap}>
+                {(
+                  [
+                    [null, "حلقة عادية"],
+                    ["ramadan", "حلقة رمضان"],
+                    ["last_ten", "العشر الأواخر"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <Chip
+                    key={label}
+                    label={label}
+                    active={season === key}
+                    onPress={() => {
+                      setSeason(key);
+                      // Ramadan circles usually meet Saturday to Wednesday; the days stay editable.
+                      if (key && days.length === 1) setDays([0, 1, 2, 3, 4]);
+                    }}
+                  />
+                ))}
+              </View>
+            </>
+          )}
+          <Text style={styles.label}>الأيام</Text>
           <View style={styles.wrap}>
             {DAYS.map((d, i) => (
-              <Chip key={d} label={d} active={day === i} onPress={() => setDay(i)} />
+              <Chip
+                key={d}
+                label={d}
+                active={days.includes(i)}
+                onPress={() => setDays((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i].sort()))}
+              />
             ))}
           </View>
-          <Text style={styles.label}>الوقت</Text>
+          <Text style={styles.label}>الوقت (بتوقيت غزة)</Text>
           <View style={styles.wrap}>
-            {TIME_SLOTS.map((t) => (
-              <Chip key={t} label={t} active={time === t} onPress={() => setTime(t)} />
+            {GROUP_TIME_OPTIONS.map((t) => (
+              <Chip key={t} label={formatTimeSlot(t)} active={time === t} onPress={() => setTime(t)} />
             ))}
           </View>
           <Field label="السعة (عدد المقاعد)" value={capacity} onChangeText={setCapacity} keyboardType="numeric" />
@@ -259,6 +360,8 @@ export default function TeacherGroups() {
   const liveRooms = useLiveRooms();
 
   const [groups, setGroups] = useState<GroupWithMembers[]>([]);
+  const [groupUrls, setGroupUrls] = useState<Map<string, string>>(new Map());
+  const [teacherUrl, setTeacherUrl] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [openAttendance, setOpenAttendance] = useState<string | null>(openLog ?? null);
   const [showCreate, setShowCreate] = useState(false);
@@ -268,7 +371,10 @@ export default function TeacherGroups() {
       if (teacherReady) setReady(true);
       return;
     }
-    setGroups(await listTeacherGroups(supabase, teacherId));
+    const [rows, link] = await Promise.all([listTeacherGroups(supabase, teacherId), getMyMeetingUrl(supabase, teacherId)]);
+    setGroupUrls(await getGroupMeetingUrls(supabase, rows.map((g) => g.id)));
+    setTeacherUrl(link);
+    setGroups(rows);
     setReady(true);
   }, [teacherId, teacherReady]);
 
@@ -319,6 +425,7 @@ export default function TeacherGroups() {
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                     <Pill label={program?.title ?? "—"} />
                     {course && <Pill label={course.title} />}
+                    {g.season && <Pill label={g.season === "last_ten" ? "العشر الأواخر" : "حلقة رمضان"} />}
                   </View>
                   <Text style={{ fontFamily: fonts.extraBold, fontSize: 15, color: colors.ink, textAlign: "right" }}>{g.title}</Text>
                   {(liveRooms.get(g.id)?.studentCount ?? 0) > 0 && <PulseBadge color="red" label="مباشر الآن" />}
@@ -326,9 +433,10 @@ export default function TeacherGroups() {
                 <Pill label={`${g.enrolledCount} / ${g.capacity}`} />
               </View>
               <Muted>
-                {DAYS[g.day_of_week] ?? ""} · {g.session_time} · السعة: {g.capacity}
+                {groupDays(g).map((d) => DAYS[d]).join("، ")} · {formatTimeSlot(g.session_time)} · السعة: {g.capacity}
               </Muted>
               <Muted>المسجلون: {g.enrolledNames.length ? g.enrolledNames.join("، ") : "—"}</Muted>
+              <GroupMeetingLink groupId={g.id} url={groupUrls.get(g.id) ?? null} teacherUrl={teacherUrl} onSaved={load} />
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 <Button
                   label="بدء الحصة الجماعية"

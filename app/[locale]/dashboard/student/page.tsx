@@ -29,6 +29,9 @@ import {
   PlanDirection,
 } from "@/lib/quranPlan";
 import { getSurahByNumber } from "@/data/quranSurahs";
+import { formatTimeSlot } from "@/lib/timeSlots";
+import RamadanBanner from "@/components/RamadanBanner";
+import { HOMEWORK_ENABLED } from "@/lib/features";
 
 const TYPE_KEYS: Record<HomeworkType, "typeRecitation" | "typeReview" | "typeTajweed"> = {
   recitation: "typeRecitation",
@@ -179,6 +182,8 @@ export default function StudentDashboardPage() {
           <p className="text-sm text-ink-soft">{t("homeSubtitle")}</p>
         </div>
 
+        <RamadanBanner href="/dashboard/student/ramadan" />
+
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           <div className="card flex flex-col items-center gap-3 p-6 text-center">
             <span className="text-sm font-bold text-ink-soft">{t("memorizationProgress")}</span>
@@ -206,7 +211,7 @@ export default function StudentDashboardPage() {
             {nextLesson ? (
               <>
                 <h3 className="text-lg font-extrabold text-ink">{nextLesson.date}</h3>
-                <p className="text-xs text-ink-soft">{tc("at")} {nextLesson.time}</p>
+                <p className="text-xs text-ink-soft">{tc("at")} {formatTimeSlot(nextLesson.time, locale)}</p>
                 <span className="w-fit rounded-pill bg-gold-light px-3 py-1 text-xs font-bold text-gold-dark">
                   {tc("with")} {nextLesson.teacherName}
                 </span>
@@ -307,27 +312,29 @@ export default function StudentDashboardPage() {
           <MyUpcomingSessions upcoming={upcoming} ready={bookingsReady} onCancel={cancelBooking} displayName={studentName} />
 
           <div className="flex flex-col gap-6">
-            <div className="card p-6">
-              <h3 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink">
-                <IconTask className="h-5 w-5 text-gold-dark" />
-                {t("myHomework")}
-              </h3>
-              {recentHomework.length === 0 ? (
-                <p className="text-sm text-ink-soft">{t("noHomework")}</p>
-              ) : (
-                <ul className="flex flex-col gap-3">
-                  {recentHomework.map((h) => (
-                    <li key={h.id} className="rounded-2xl border border-line bg-bg p-4">
-                      <div className="mb-1 flex items-center justify-between">
-                        <span className="badge">{tStatus(TYPE_KEYS[h.type])}</span>
-                        <span className="text-xs text-ink-soft">{tc("until")} {h.due_date}</span>
-                      </div>
-                      <p className="text-sm font-bold text-ink">{h.title}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            {HOMEWORK_ENABLED && (
+              <div className="card p-6">
+                <h3 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink">
+                  <IconTask className="h-5 w-5 text-gold-dark" />
+                  {t("myHomework")}
+                </h3>
+                {recentHomework.length === 0 ? (
+                  <p className="text-sm text-ink-soft">{t("noHomework")}</p>
+                ) : (
+                  <ul className="flex flex-col gap-3">
+                    {recentHomework.map((h) => (
+                      <li key={h.id} className="rounded-2xl border border-line bg-bg p-4">
+                        <div className="mb-1 flex items-center justify-between">
+                          <span className="badge">{tStatus(TYPE_KEYS[h.type])}</span>
+                          <span className="text-xs text-ink-soft">{tc("until")} {h.due_date}</span>
+                        </div>
+                        <p className="text-sm font-bold text-ink">{h.title}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
 
             <div className="card flex flex-col items-center gap-3 p-6 text-center">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gold-light">

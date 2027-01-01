@@ -5,8 +5,8 @@ import { Stack, useFocusEffect } from "expo-router";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { useAuth } from "../lib/auth";
-import { CertificateRow, certificateTitle, GRADE_LABEL_TEXT, listMyCertificates } from "../lib/examsCertificates";
-import { certificateAmount } from "../lib/certificateFormat";
+import { CertificateRow, GRADE_LABEL_TEXT, listMyCertificates } from "../lib/examsCertificates";
+import { certificateAmount, certificateTitle } from "../lib/certificateFormat";
 import { buildCertificateHtml } from "../lib/certificateHtml";
 import { fonts, Palette, radius, shadow, useTheme } from "../lib/theme";
 
@@ -116,7 +116,7 @@ export default function CertificatesScreen() {
                 <Text style={styles.modalRow}>تُمنح هذه الشهادة إلى: {viewing.student_name}</Text>
                 <Text style={styles.modalRow}>لإتمام: {certificateAmount(viewing)}</Text>
                 {viewing.juz_names && <Text style={styles.modalRow}>{viewing.juz_names}</Text>}
-                {viewing.scope !== "course" && <Text style={styles.modalRow}>برواية: {viewing.narration}</Text>}
+                {viewing.scope !== "course" && viewing.scope !== "ramadan" && <Text style={styles.modalRow}>برواية: {viewing.narration}</Text>}
                 {viewing.grade_label && (
                   <Text style={styles.modalRow}>
                     التقدير: {GRADE_LABEL_TEXT[viewing.grade_label] ?? viewing.grade_label}

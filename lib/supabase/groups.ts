@@ -1,4 +1,6 @@
 import { SupabaseClient } from "@supabase/supabase-js";
+import { CircleSeason, seasonDates } from "@/lib/ramadan";
+import { platformNow } from "@/lib/timeSlots";
 
 export type GroupSessionRow = {
   id: string;
@@ -8,10 +10,31 @@ export type GroupSessionRow = {
   program_slug: string | null;
   course_slug: string | null;
   day_of_week: number;
+  // Added by migration 0037; missing until it has been run.
+  days_of_week?: number[] | null;
+  season?: CircleSeason | null;
+  starts_on?: string | null;
+  ends_on?: string | null;
   session_time: string;
   capacity: number;
   created_at: string;
 };
+
+export function groupDays(g: Pick<GroupSessionRow, "day_of_week" | "days_of_week">): number[] {
+  return g.days_of_week?.length ? g.days_of_week : [g.day_of_week];
+}
+
+export function groupHasEnded(g: Pick<GroupSessionRow, "ends_on">): boolean {
+  return Boolean(g.ends_on && g.ends_on < platformNow().iso);
+}
+
+// Seats taken per circle. A student can only read their own enrollment, so
+// counting rows gives them the wrong number.
+export async function getGroupSeats(supabase: SupabaseClient): Promise<Map<string, number> | null> {
+  const { data, error } = await supabase.rpc("group_seats");
+  if (error) return null;
+  return new Map(((data ?? []) as { group_id: string; taken: number }[]).map((r) => [r.group_id, r.taken]));
+}
 
 export type GroupMember = { id: string; name: string };
 
@@ -60,7 +83,8 @@ export async function listAllGroupsForStudents(supabase: SupabaseClient): Promis
     const teacherName = Array.isArray(teacher) ? teacher[0]?.name : teacher?.name;
     return { ...(row as GroupSessionRow), teacherName: teacherName ?? "" };
   });
-  return attachMembers(supabase, rows);
+  const [groups, seats] = await Promise.all([attachMembers(supabase, rows), getGroupSeats(supabase)]);
+  return seats ? groups.map((g) => ({ ...g, enrolledCount: seats.get(g.id) ?? 0 })) : groups;
 }
 
 export async function listTeacherGroups(supabase: SupabaseClient, teacherId: string): Promise<GroupWithMembers[]> {
@@ -82,18 +106,23 @@ export async function createGroup(
     titleEn: string;
     programSlug: string;
     courseSlug?: string;
-    dayOfWeek: number;
+    days: number[];
+    season: CircleSeason | null;
     sessionTime: string;
     capacity: number;
   }
 ): Promise<boolean> {
+  const dates = params.season ? seasonDates(params.season) : null;
   const { error } = await supabase.from("group_sessions").insert({
     teacher_id: params.teacherId,
     title: params.title,
     title_en: params.titleEn || null,
     program_slug: params.programSlug || null,
     course_slug: params.courseSlug || null,
-    day_of_week: params.dayOfWeek,
+    day_of_week: params.days[0],
+    // Only sent when used, so an ordinary circle needs nothing from 0037.
+    ...(params.days.length > 1 ? { days_of_week: params.days } : {}),
+    ...(dates ? { season: params.season, starts_on: dates.startsOn, ends_on: dates.endsOn } : {}),
     session_time: params.sessionTime,
     capacity: params.capacity,
   });

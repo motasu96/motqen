@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { Breadcrumb, Rating } from "@/components/ui";
+import { Breadcrumb } from "@/components/ui";
+import { TeacherRating, TeacherSummary } from "@/components/TeacherStats";
 import { IconTeacherBadge } from "@/components/icons";
 import { localize } from "@/lib/localize";
 import { createClient } from "@/lib/supabase/server";
@@ -71,10 +72,8 @@ function TeachersPageContent({ teachers }: { teachers: Awaited<ReturnType<typeof
                   <h3 className="text-base font-extrabold text-ink">{te.name}</h3>
                   <p className="text-sm text-ink-soft">{te.title}</p>
                 </div>
-                <Rating value={teacher.stats.rating} />
-                <span className="text-xs text-ink-soft">
-                  {teacher.stats.students}+ {t("studentsSuffix")} · {teacher.stats.yearsExperience}+ {t("yearsSuffix")}
-                </span>
+                <TeacherRating stats={teacher.stats} />
+                <TeacherSummary stats={teacher.stats} />
               </Link>
             );
           })}

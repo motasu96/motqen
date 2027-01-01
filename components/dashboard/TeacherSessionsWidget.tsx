@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { getMyTeacherId } from "@/lib/supabase/teacherStudents";
 import { listTeacherBookings, TeacherBooking } from "@/lib/supabase/bookings";
@@ -12,6 +12,7 @@ import PulseBadge from "@/components/dashboard/PulseBadge";
 import { useLiveRooms } from "@/lib/supabase/presence";
 import { useToast } from "@/components/Toast";
 import { IconCalendar, IconClock } from "@/components/icons";
+import { formatTimeSlot, platformNow } from "@/lib/timeSlots";
 
 function LogLessonForm({
   booking,
@@ -143,6 +144,7 @@ function LoggedSessionRow({
   autoOpen?: boolean;
   onSaved: (bookingId: string, lesson: LessonRow) => void;
 }) {
+  const locale = useLocale();
   const t = useTranslations("Dashboard.teacher");
   const tc = useTranslations("Dashboard.common");
   const [editing, setEditing] = useState(Boolean(autoOpen));
@@ -150,7 +152,7 @@ function LoggedSessionRow({
   return (
     <li className="flex flex-col gap-3 rounded-2xl border border-line bg-bg p-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <div className="text-sm font-bold text-ink">{booking.date} — {booking.time}</div>
+        <div className="text-sm font-bold text-ink">{booking.date} — {formatTimeSlot(booking.time, locale)}</div>
         <div className="text-xs text-ink-soft">{tc("with")} {booking.studentName}</div>
       </div>
       {editing ? (
@@ -185,6 +187,7 @@ function LoggedSessionRow({
 }
 
 function TeacherSessionsWidgetInner({ displayName }: { displayName: string }) {
+  const locale = useLocale();
   const t = useTranslations("Dashboard.teacher");
   const tc = useTranslations("Dashboard.common");
   const liveRooms = useLiveRooms();
@@ -229,7 +232,7 @@ function TeacherSessionsWidgetInner({ displayName }: { displayName: string }) {
 
   if (!ready || !teacherId) return null;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = platformNow().iso;
   // A booking the teacher just left via "log on leave" belongs here
   // immediately, even if it's still technically "today" by date alone.
   const isPast = (b: TeacherBooking) => b.date < today || b.id === openLogId;
@@ -261,7 +264,7 @@ function TeacherSessionsWidgetInner({ displayName }: { displayName: string }) {
                   </span>
                   <div>
                     <div className="flex items-center gap-2">
-                      <div className="text-sm font-bold text-ink">{b.date} — {b.time}</div>
+                      <div className="text-sm font-bold text-ink">{b.date} — {formatTimeSlot(b.time, locale)}</div>
                       {(liveRooms.get(b.id)?.studentCount ?? 0) > 0 && <PulseBadge color="red" label={tc("liveNowBadge")} />}
                     </div>
                     <div className="text-xs text-ink-soft">{tc("with")} {b.studentName}</div>
@@ -284,7 +287,7 @@ function TeacherSessionsWidgetInner({ displayName }: { displayName: string }) {
             {needsLogging.map((b) => (
               <li key={b.id} className="flex flex-col gap-3 rounded-2xl border border-line bg-bg p-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <div className="text-sm font-bold text-ink">{b.date} — {b.time}</div>
+                  <div className="text-sm font-bold text-ink">{b.date} — {formatTimeSlot(b.time, locale)}</div>
                   <div className="text-xs text-ink-soft">{tc("with")} {b.studentName}</div>
                 </div>
                 <LogLessonForm booking={b} teacherId={teacherId} autoOpen={b.id === openLogId} onSaved={handleSaved} />

@@ -36,6 +36,7 @@ function ThemedStack() {
         <Stack.Screen name="(admin)" />
         <Stack.Screen name="login" />
         <Stack.Screen name="signup" />
+        <Stack.Screen name="ramadan" />
         <Stack.Screen name="room/[room]" options={{ presentation: "fullScreenModal" }} />
       </Stack>
     </>

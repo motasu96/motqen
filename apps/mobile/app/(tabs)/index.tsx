@@ -22,6 +22,9 @@ import { isWithinAvailableWindow, useLiveRooms, useOnlineTeacherIds } from "../.
 import PulseBadge from "../../components/PulseBadge";
 import PaidLessonsNotice from "../../components/PaidLessonsNotice";
 import { fonts, gradientFor, Palette, radius, shadow, useTheme } from "../../lib/theme";
+import { formatTimeSlot } from "../../lib/timeSlots";
+import { ramadanDay } from "../../lib/ramadan";
+import { HOMEWORK_ENABLED } from "../../lib/features";
 
 const DAY_LABELS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 
@@ -35,7 +38,7 @@ const HOMEWORK_TYPE_LABELS: Record<string, string> = { recitation: "تلاوة",
 const MENU_ITEMS = [
   { href: "/reports", label: "التقارير", icon: "bar-chart-outline" as const },
   { href: "/lessons", label: "الحصص", icon: "time-outline" as const },
-  { href: "/homework", label: "الواجبات", icon: "document-text-outline" as const },
+  ...(HOMEWORK_ENABLED ? [{ href: "/homework" as const, label: "الواجبات", icon: "document-text-outline" as const }] : []),
   { href: "/exams", label: "الاختبارات", icon: "clipboard-outline" as const },
   { href: "/certificates", label: "الشهادات", icon: "ribbon-outline" as const },
   { href: "/teachers", label: "المعلمون", icon: "people-circle-outline" as const },
@@ -150,6 +153,19 @@ export default function HomeScreen() {
           <ActivityIndicator color={colors.gold} style={{ marginTop: 12 }} />
         ) : (
           <>
+            {ramadanDay() <= 30 && (
+              <TouchableOpacity style={styles.rowCard} activeOpacity={0.75} onPress={() => router.push("/ramadan")}>
+                <View style={[styles.iconBubble, { backgroundColor: colors.goldLight }]}>
+                  <Ionicons name="moon-outline" size={20} color={colors.goldDark} />
+                </View>
+                <View style={styles.rowCardText}>
+                  <Text style={styles.cardTitle}>رمضان مع متقن</Text>
+                  <Text style={styles.cardDesc}>حلقات مجانية وتحدّي ختمة القرآن</Text>
+                </View>
+                <Ionicons name="chevron-back" size={18} color={colors.inkSoft} />
+              </TouchableOpacity>
+            )}
+
             {/* Overall memorization progress */}
             {planData && (
               <View style={styles.card}>
@@ -252,7 +268,7 @@ export default function HomeScreen() {
                       <View style={styles.rowText}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                           <Text style={styles.sessionTitle}>
-                            {formatDate(b.date)} · {b.time}
+                            {formatDate(b.date)} · {formatTimeSlot(b.time)}
                           </Text>
                           {liveRooms.get(b.id)?.teacherPresent && <PulseBadge color="red" label="مباشر الآن" />}
                         </View>
@@ -271,7 +287,7 @@ export default function HomeScreen() {
             </View>
 
             {/* Homework preview */}
-            {recentHomework.length > 0 && (
+            {HOMEWORK_ENABLED && recentHomework.length > 0 && (
               <View style={styles.card}>
                 <View style={styles.cardHeaderRow}>
                   <Ionicons name="document-text-outline" size={18} color={colors.goldDark} />

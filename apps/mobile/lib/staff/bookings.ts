@@ -1,4 +1,5 @@
 import { SupabaseClient } from "@supabase/supabase-js";
+import { normalizeTimeSlot, platformNow } from "../timeSlots";
 
 export type BookingRow = {
   id: string;
@@ -24,27 +25,35 @@ export async function getTakenSlots(
   fromDate: string,
   toDate: string
 ): Promise<Set<string>> {
-  const { data } = await supabase
-    .from("bookings")
-    .select("session_date, session_time")
-    .eq("teacher_id", teacherId)
-    .eq("status", "confirmed")
-    .gte("session_date", fromDate)
-    .lte("session_date", toDate);
-  return new Set((data ?? []).map((r) => `${r.session_date}__${r.session_time}`));
+  // Row Level Security hides other students' bookings, so the taken hours come
+  // from a function that returns only those (migration 0035). Until it has been
+  // run, fall back to the bookings this user can see.
+  const rpc = await supabase.rpc("teacher_taken_slots", { p_teacher_id: teacherId, p_from: fromDate, p_to: toDate });
+  let rows = rpc.data as { session_date: string; session_time: string }[] | null;
+  if (rpc.error) {
+    const { data } = await supabase
+      .from("bookings")
+      .select("session_date, session_time")
+      .eq("teacher_id", teacherId)
+      .eq("status", "confirmed")
+      .gte("session_date", fromDate)
+      .lte("session_date", toDate);
+    rows = data;
+  }
+  return new Set((rows ?? []).map((r) => `${r.session_date}__${normalizeTimeSlot(r.session_time)}`));
 }
 
 export async function createBooking(
   supabase: SupabaseClient,
   params: { studentId: string; teacherId: string; date: string; time: string }
-): Promise<{ booking: BookingRow | null; error: "slot_taken" | "unknown" | null }> {
+): Promise<{ booking: BookingRow | null; error: "slot_taken" | "no_package" | "unknown" | null }> {
   const { data, error } = await supabase
     .from("bookings")
     .insert({
       student_id: params.studentId,
       teacher_id: params.teacherId,
       session_date: params.date,
-      session_time: params.time,
+      session_time: normalizeTimeSlot(params.time),
     })
     .select("*")
     .single();
@@ -52,13 +61,16 @@ export async function createBooking(
   if (error) {
     // Postgres unique_violation
     if (error.code === "23505") return { booking: null, error: "slot_taken" };
+    // Raised by the booking trigger when the student has neither a free
+    // trial lesson nor a lesson left in an active package (migration 0034).
+    if (error.message?.includes("NO_ACTIVE_PACKAGE")) return { booking: null, error: "no_package" };
     return { booking: null, error: "unknown" };
   }
   return { booking: data as BookingRow, error: null };
 }
 
 export async function listUpcomingBookings(supabase: SupabaseClient, studentId: string): Promise<UpcomingBooking[]> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = platformNow().iso;
   const { data } = await supabase
     .from("bookings")
     .select("id, session_date, session_time, teacher_id, teachers(name)")
@@ -74,7 +86,7 @@ export async function listUpcomingBookings(supabase: SupabaseClient, studentId: 
     return {
       id: row.id as string,
       date: row.session_date as string,
-      time: row.session_time as string,
+      time: normalizeTimeSlot(row.session_time as string),
       teacherId: row.teacher_id as string,
       teacherName: teacherName ?? "",
     };
@@ -111,7 +123,7 @@ export async function listTeacherBookings(supabase: SupabaseClient, teacherId: s
     return {
       id: row.id as string,
       date: row.session_date as string,
-      time: row.session_time as string,
+      time: normalizeTimeSlot(row.session_time as string),
       studentId: row.student_id as string,
       studentName: studentName || "",
     };

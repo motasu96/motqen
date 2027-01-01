@@ -6,6 +6,8 @@ import {
   courseTitle,
   gregorianDate,
   hijriDate,
+  ramadanAchievement,
+  ramadanYear,
   studentPhrases,
   teacherLabel,
 } from "./certificateFormat";
@@ -33,17 +35,30 @@ export function buildCertificateHtml(cert: CertificateRow): string {
   const gradeLabelText = cert.grade_label ? GRADE_LABEL_TEXT[cert.grade_label] : undefined;
   const gradeCell = gradeLabelText ?? (cert.grade_percent != null ? `${cert.grade_percent}%` : "—");
   const isCourse = cert.scope === "course";
+  const isRamadan = cert.scope === "ramadan";
+  const ramadanLabel = isRamadan ? `رمضان ${ramadanYear(cert.issued_at)}هـ` : "";
   const courseName = isCourse ? courseTitle(cert.program_slug, cert.course_slug) || "—" : "";
   const eyebrow =
-    cert.scope === "course"
+    isRamadan
+      ? "RAMADAN CERTIFICATE OF COMPLETION"
+      : cert.scope === "course"
       ? "CERTIFICATE OF COURSE COMPLETION"
       : cert.scope === "khatm"
       ? "CERTIFICATE OF QURAN COMPLETION"
       : "CERTIFICATE OF QURAN MEMORIZATION";
-  const bodyText = isCourse
+  const bodyText = isRamadan
+    ? cert.course_slug === "circle"
+      ? `قد ${g.completed} حلقة ${ramadanLabel} لتلاوة القرآن الكريم وتصحيحها، سائلين الله ${blessingPhrase(cert.student_gender)}.`
+      : `قد ${g.completed} ختم القرآن الكريم تلاوةً في ${ramadanLabel} ضمن تحدّي الختمة، سائلين الله ${blessingPhrase(cert.student_gender)}.`
+    : isCourse
     ? `قد ${g.completed} دورة «${escapeHtml(courseName)}» ضمن برنامج «${escapeHtml(programTitle)}»، ${g.passed} الاختبار النهائي بنجاح، سائلين الله ${blessingPhrase(cert.student_gender)}.`
     : `قد ${g.completed} حفظ ما يلي من كتاب الله تعالى، ${g.passed} الاختبار النهائي بنجاح، سائلين الله ${blessingPhrase(cert.student_gender)}.`;
-  const statCells = isCourse
+  const statCells = isRamadan
+    ? [
+        { label: "المناسبة", en: "Occasion", value: ramadanLabel, gold: false },
+        { label: "الإنجاز", en: "Achievement", value: ramadanAchievement(cert), gold: true },
+      ]
+    : isCourse
     ? [
         { label: "البرنامج", en: "Program", value: programTitle, gold: false },
         { label: "الدورة", en: "Course", value: courseName, gold: false },

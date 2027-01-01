@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,6 +9,11 @@ import { getProgramBySlug } from "../../lib/programs";
 import { useLiveRooms } from "../../lib/presence";
 import PulseBadge from "../../components/PulseBadge";
 import { fonts, Palette, radius, shadow, useTheme } from "../../lib/theme";
+import { formatTimeSlot } from "../../lib/timeSlots";
+import { getTeacherWhatsApps } from "../../lib/teachers";
+import { openWhatsApp } from "../../lib/contact";
+import LocalTime from "../../components/LocalTime";
+import { groupDays, groupHasEnded } from "../../lib/staff/groups";
 
 const DAY_LABELS = ["السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
 
@@ -18,10 +23,17 @@ export default function GroupsScreen() {
   const styles = getStyles(colors);
   const router = useRouter();
   const studentId = session?.user?.id;
-  const { teacherId: teacherIdFilter, programSlug: programFilter } = useLocalSearchParams<{ teacherId?: string; programSlug?: string }>();
+  const { teacherId: teacherIdFilter, programSlug: programFilter, season: seasonFilter } = useLocalSearchParams<{
+    teacherId?: string;
+    programSlug?: string;
+    season?: string;
+  }>();
 
   const [groups, setGroups] = useState<GroupWithTeacher[]>([]);
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
+  // WhatsApp numbers of the teachers whose circles this student is in, for
+  // those who share one.
+  const [whatsApps, setWhatsApps] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [actingOn, setActingOn] = useState<string | null>(null);
@@ -36,6 +48,18 @@ export default function GroupsScreen() {
     setGroups(allGroups);
     setEnrolledIds(myEnrollments);
   }, [studentId]);
+
+  const myTeacherIds = Array.from(new Set(groups.filter((g) => enrolledIds.has(g.id)).map((g) => g.teacher_id))).sort().join(",");
+  useEffect(() => {
+    if (!myTeacherIds) return;
+    let cancelled = false;
+    getTeacherWhatsApps(myTeacherIds.split(",")).then((map) => {
+      if (!cancelled) setWhatsApps(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [myTeacherIds]);
 
   // Refetches whenever this tab regains focus (silently, without flashing
   // the full-screen spinner again — that only shows on the very first load).
@@ -98,9 +122,14 @@ export default function GroupsScreen() {
   // teacher's booking calendar: narrow the list, keeping a way back to all.
   const filterProgram = programFilter ? getProgramBySlug(programFilter) : undefined;
   const visibleGroups = groups.filter(
-    (g) => (!teacherIdFilter || g.teacher_id === teacherIdFilter) && (!programFilter || g.program_slug === programFilter)
+    (g) =>
+      (!teacherIdFilter || g.teacher_id === teacherIdFilter) &&
+      (!programFilter || g.program_slug === programFilter) &&
+      (!seasonFilter || Boolean(g.season)) &&
+      // A circle whose dates are over stays visible only to its members.
+      (!groupHasEnded(g) || enrolledIds.has(g.id))
   );
-  const filtered = Boolean(teacherIdFilter || programFilter);
+  const filtered = Boolean(teacherIdFilter || programFilter || seasonFilter);
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
@@ -112,8 +141,9 @@ export default function GroupsScreen() {
         ListHeaderComponent={
           filtered ? (
             <View style={{ marginBottom: 12, gap: 6 }}>
+              {seasonFilter ? <Text style={styles.filterTitle}>حلقات رمضان</Text> : null}
               {filterProgram ? <Text style={styles.filterTitle}>حلقات برنامج «{filterProgram.title}»</Text> : null}
-              <TouchableOpacity onPress={() => router.setParams({ teacherId: undefined, programSlug: undefined })}>
+              <TouchableOpacity onPress={() => router.setParams({ teacherId: undefined, programSlug: undefined, season: undefined })}>
                 <Text style={styles.showAllLink}>عرض كل الحلقات</Text>
               </TouchableOpacity>
             </View>
@@ -123,7 +153,9 @@ export default function GroupsScreen() {
           <View style={styles.emptyWrap}>
             <Ionicons name="people-outline" size={40} color={colors.line} />
             <Text style={styles.empty}>
-              {filterProgram
+              {seasonFilter
+                ? "ستُعلن حلقات رمضان قريبًا"
+                : filterProgram
                 ? `لا توجد حلقات جماعية متاحة حاليًا في برنامج «${filterProgram.title}»`
                 : teacherIdFilter
                   ? "لا توجد حلقات جماعية متاحة لهذا المعلم حاليًا"
@@ -147,6 +179,11 @@ export default function GroupsScreen() {
                     <Text style={styles.badgeText}>{program.title}</Text>
                   </View>
                 )}
+                {g.season && (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>{g.season === "last_ten" ? "العشر الأواخر" : "حلقة رمضان"}</Text>
+                  </View>
+                )}
                 {course && (
                   <View style={styles.badge}>
                     <Text style={styles.badgeText}>{course.title}</Text>
@@ -160,9 +197,10 @@ export default function GroupsScreen() {
               <View style={styles.metaRow}>
                 <Ionicons name="calendar-outline" size={14} color={colors.inkSoft} />
                 <Text style={styles.meta}>
-                  {DAY_LABELS[g.day_of_week] ?? ""} · {g.session_time}
+                  {groupDays(g).map((d) => DAY_LABELS[d]).join("، ")} · {formatTimeSlot(g.session_time)} بتوقيت غزة
                 </Text>
               </View>
+              <LocalTime time={g.session_time} />
               <View style={styles.metaRow}>
                 <Ionicons name="person-outline" size={14} color={colors.inkSoft} />
                 <Text style={styles.meta}>مع {g.teacherName}</Text>
@@ -174,11 +212,20 @@ export default function GroupsScreen() {
                 </Text>
               </View>
 
+              {enrolled && whatsApps.has(g.teacher_id) ? (
+                <TouchableOpacity
+                  style={styles.whatsAppButton}
+                  onPress={() => openWhatsApp(whatsApps.get(g.teacher_id)!, `السلام عليكم، أنا مشترك في حلقة «${g.title}».`)}
+                >
+                  <Ionicons name="logo-whatsapp" size={16} color="#fff" />
+                  <Text style={styles.buttonText}>تواصل مع {g.teacherName}</Text>
+                </TouchableOpacity>
+              ) : null}
               {enrolled ? (
                 <View style={styles.actionsRow}>
                   <TouchableOpacity
                     style={[styles.button, styles.joinButton]}
-                    onPress={() => router.push(`/room/${g.id}`)}
+                    onPress={() => router.push({ pathname: "/room/[room]", params: { room: g.id, subject: g.title } })}
                   >
                     <Ionicons name="videocam" size={15} color="#fff" />
                     <Text style={styles.buttonText}>دخول الحصة</Text>
@@ -228,6 +275,7 @@ function getStyles(colors: Palette) {
   meta: { fontFamily: fonts.regular, fontSize: 12, color: colors.inkSoft, textAlign: "right" },
   actionsRow: { flexDirection: "row", gap: 8, marginTop: 12 },
   button: { flex: 1, flexDirection: "row", gap: 6, borderRadius: radius.sm, paddingVertical: 11, alignItems: "center", justifyContent: "center" },
+  whatsAppButton: { flexDirection: "row", gap: 6, borderRadius: radius.sm, paddingVertical: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#25D366", marginTop: 12 },
   joinButton: { backgroundColor: colors.gold },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: "#fff", fontFamily: fonts.bold, fontSize: 13 },

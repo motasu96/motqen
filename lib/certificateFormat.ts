@@ -2,8 +2,9 @@ import { programs } from "@/data/programs";
 import { localize } from "@/lib/localize";
 
 // parts = memorized N juz', khatm = the whole Quran, course = completed one
-// of a program's courses (e.g. the Tajweed program's "تأهيل السند").
-export type CertScope = "parts" | "khatm" | "course";
+// of a program's courses (e.g. the Tajweed program's "تأهيل السند"), ramadan =
+// a khatma read, or a circle attended, in Ramadan.
+export type CertScope = "parts" | "khatm" | "course" | "ramadan";
 export type Gender = "male" | "female";
 
 // Correct, independent gendering: the student's own wording (اجتاز/اجتازت
@@ -31,6 +32,7 @@ export function teacherLabel(gender: Gender, locale: string): string {
 }
 
 export function certificateTitle(scope: CertScope, locale: string) {
+  if (scope === "ramadan") return locale === "en" ? "Ramadan Certificate of Completion" : "شهادة إتمام رمضان";
   if (locale === "en") {
     if (scope === "course") return "Certificate of Course Completion";
     return scope === "khatm" ? "Certificate of Quran Completion" : "Certificate of Quran Memorization";
@@ -47,14 +49,32 @@ export function courseTitle(programSlug: string | null, courseSlug: string | nul
   return course ? localize(course, locale).title : "";
 }
 
+// "ختمة تلاوة", "3 ختمات تلاوة" or "حلقة رمضان".
+export function ramadanAchievement(cert: { juz_count: number | null; course_slug?: string | null }, locale: string): string {
+  if (cert.course_slug === "circle") return locale === "en" ? "Ramadan circle" : "حلقة رمضان";
+  const khatmas = Math.max(1, Math.floor((cert.juz_count ?? 30) / 30));
+  if (locale === "en") return khatmas === 1 ? "One khatma, recited" : `${khatmas} khatmas, recited`;
+  return khatmas === 1 ? "ختمة تلاوة" : khatmas === 2 ? "ختمتا تلاوة" : `${khatmas} ختمات تلاوة`;
+}
+
 // What the certificate was awarded for, in one short phrase: "10 أجزاء",
 // "القرآن كاملًا" or the course's name.
 export function certificateAmount(
   cert: { scope: CertScope; juz_count: number | null; program_slug: string | null; course_slug?: string | null },
   locale: string
 ): string {
+  if (cert.scope === "ramadan") return ramadanAchievement(cert, locale);
   if (cert.scope === "course") return courseTitle(cert.program_slug, cert.course_slug ?? null, locale) || "—";
   return amountShort(cert.scope, cert.juz_count, locale);
+}
+
+// Ramadan certificates: course_slug says what for, and the Hijri year comes
+// from the date it was issued.
+export function ramadanYear(issuedAt: string): string {
+  const text = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${issuedAt}T00:00:00Z`)
+  );
+  return /\d{4}/.exec(text)?.[0] ?? "";
 }
 
 const AR_JUZ_WORDS: Record<number, string> = {

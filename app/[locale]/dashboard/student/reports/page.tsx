@@ -14,6 +14,7 @@ import { listStudentMemorization } from "@/lib/supabase/memorization";
 import { getMyStudentProfile } from "@/lib/supabase/students";
 import { buildPlan, overallProgressPercent, weekIndexForDate } from "@/lib/quranPlan";
 import { IconChart } from "@/components/icons";
+import { HOMEWORK_ENABLED } from "@/lib/features";
 
 const GRADE_RE = /^\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*$/;
 
@@ -102,8 +103,13 @@ export default function StudentReportsPage() {
 
   const STATS = [
     { label: t("statAttendance"), value: attendancePercent },
-    { label: t("statHomeworkCompletion"), value: homeworkPercent },
-    { label: t("statAvgGrade"), value: avgGrade ?? 0, hasValue: avgGrade !== null },
+    // The average grade comes from graded homework too.
+    ...(HOMEWORK_ENABLED
+      ? [
+          { label: t("statHomeworkCompletion"), value: homeworkPercent },
+          { label: t("statAvgGrade"), value: avgGrade ?? 0, hasValue: avgGrade !== null },
+        ]
+      : []),
     { label: t("statTotalMemorization"), value: memorizationPercent },
   ];
 
@@ -115,7 +121,7 @@ export default function StudentReportsPage() {
 
       {!ready ? null : (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+          <div className="mb-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
             {STATS.map((s) => (
               <div key={s.label} className="card flex flex-col gap-2 p-5">
                 <span className="text-2xl font-extrabold text-gold-dark">

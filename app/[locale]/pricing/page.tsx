@@ -7,6 +7,9 @@ import { ADMIN_WHATSAPP_NUMBER, whatsappHref } from "@/lib/contact";
 import { createClient } from "@/lib/supabase/server";
 import { listActivePackages, PackageRow, pricePerLesson } from "@/lib/supabase/packages";
 
+// Packages are edited in the admin dashboard, so read them on each visit.
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({
   params,
 }: {
