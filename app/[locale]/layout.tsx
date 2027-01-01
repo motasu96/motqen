@@ -30,19 +30,15 @@ export async function generateMetadata({
       template: "%s",
     },
     description,
+    // The link preview in WhatsApp and elsewhere. No title, description or url
+    // here: each page's own are used, so a shared page shows as itself.
     openGraph: {
-      title,
-      description,
-      url: SITE_URL,
       siteName: t("siteName"),
       locale: t("ogLocale"),
       type: "website",
+      images: [{ url: `/images/share-${locale === "en" ? "en" : "ar"}.jpg`, width: 1200, height: 630, alt: title }],
     },
-    twitter: {
-      card: "summary",
-      title,
-      description,
-    },
+    twitter: { card: "summary_large_image" },
   };
 }
 

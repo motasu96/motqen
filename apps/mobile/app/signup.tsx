@@ -8,11 +8,11 @@ import { openPrograms } from "../lib/programs";
 import { COUNTRIES, Country } from "../lib/countries";
 import { Button, Card, Chip, ChipRow, Field, Muted, Screen, SectionTitle, Segmented } from "../components/staff/ui";
 import { useTheme } from "../lib/theme";
-import { isGirlSignupClosed } from "../lib/features";
+import { isSignupClosed } from "../lib/features";
 
 type StudentType = "male" | "female";
 
-const GIRLS_CLOSED = "التسجيل للبنات سيُفتح عند انضمام معلمات إلى فريقنا، بإذن الله.";
+const FEMALE_CLOSED = "تسجيل الطالبات سيُفتح عند انضمام معلمات إلى فريقنا، بإذن الله.";
 const CHILD_MAX_AGE = 12;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FEATURED_COUNTRIES = COUNTRIES.slice(0, 12);
@@ -38,7 +38,7 @@ export default function SignupScreen() {
 
   const age = /^\d+$/.test(ageText.trim()) ? parseInt(ageText.trim(), 10) : null;
   const ageGroup: "child" | "adult" | null = age === null ? null : age <= CHILD_MAX_AGE ? "child" : "adult";
-  const girlsClosed = isGirlSignupClosed(studentType, age);
+  const signupClosed = isSignupClosed(studentType);
   const country: Country = COUNTRIES.find((c) => c.iso === countryIso) ?? COUNTRIES[0];
 
   // Only the programs that fit the student's gender and age (the women's
@@ -70,8 +70,8 @@ export default function SignupScreen() {
   }
 
   function validate(): string | null {
+    if (signupClosed) return FEMALE_CLOSED;
     if (!age || age < 3 || age > 100) return "أدخل عمرًا صحيحًا";
-    if (girlsClosed) return GIRLS_CLOSED;
     if (!chosenProgram) return "اختر البرنامج";
     if (!name.trim()) return "أدخل الاسم الكامل";
     if (!phone.trim()) return "أدخل رقم الهاتف";
@@ -182,7 +182,7 @@ export default function SignupScreen() {
           onChange={setStudentType}
         />
         <Field label="العمر" value={ageText} onChangeText={setAgeText} keyboardType="number-pad" placeholder="أدخل عمرك" maxLength={3} />
-        {girlsClosed && <Muted>{GIRLS_CLOSED}</Muted>}
+        {signupClosed && <Muted>{FEMALE_CLOSED}</Muted>}
       </Card>
 
       <Card style={{ gap: 14 }}>

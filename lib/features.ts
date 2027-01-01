@@ -4,9 +4,10 @@
 // Set to true (web and app) to bring its pages and cards back.
 export const HOMEWORK_ENABLED: boolean = false;
 
-// Girls wait until women teachers join. Women's own sign-up is unaffected.
-export const GIRLS_SIGNUP_OPEN: boolean = false;
+// Women and girls wait until women teachers join. Existing accounts are
+// unaffected. Set to true (web and app) to open it.
+export const FEMALE_SIGNUP_OPEN: boolean = false;
 
-export function isGirlSignupClosed(gender: "male" | "female" | null, age: number | null): boolean {
-  return !GIRLS_SIGNUP_OPEN && gender === "female" && age !== null && age < 18;
+export function isSignupClosed(gender: "male" | "female" | null): boolean {
+  return !FEMALE_SIGNUP_OPEN && gender === "female";
 }
