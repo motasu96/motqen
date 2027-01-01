@@ -1,4 +1,7 @@
 import { supabase } from "./supabase";
+import type { CertScope } from "./certificateFormat";
+
+export type { CertScope };
 
 export type ExamStatus = "upcoming" | "completed";
 
@@ -31,7 +34,6 @@ export const GRADE_LABEL_TEXT: Record<string, string> = {
   pass: "مقبول",
 };
 
-export type CertScope = "parts" | "khatm" | "course";
 
 export type Gender = "male" | "female";
 
@@ -64,19 +66,3 @@ export async function listMyCertificates(studentId: string): Promise<Certificate
   return (data as CertificateRow[]) ?? [];
 }
 
-const AR_JUZ_WORDS: Record<number, string> = { 1: "جزء واحد", 2: "جزءان" };
-
-export function formatJuzCount(n: number): string {
-  return AR_JUZ_WORDS[n] ?? `${n} جزءًا`;
-}
-
-export function certificateTitle(scope: CertScope): string {
-  if (scope === "course") return "شهادة إتمام دورة";
-  return scope === "khatm" ? "شهادة ختم القرآن الكريم" : "شهادة حفظ";
-}
-
-export function amountShort(scope: CertScope, juzCount: number | null): string {
-  if (scope === "course") return "دورة";
-  if (scope === "khatm") return "القرآن كاملًا";
-  return formatJuzCount(juzCount ?? 0);
-}

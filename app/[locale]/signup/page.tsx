@@ -491,7 +491,7 @@ function SignupFlow() {
                               <div>
                                 <div className="font-extrabold text-ink">{title}</div>
                                 <div className="text-xs text-ink-soft">
-                                  {g.teacherName} · {WEEK_DAYS[g.dayOfWeek]} · {formatTimeSlot(g.sessionTime, locale)}
+                                  {g.teacherName} · {g.days.map((d) => WEEK_DAYS[d]).join("، ")} · {formatTimeSlot(g.sessionTime, locale)}
                                 </div>
                               </div>
                             </div>

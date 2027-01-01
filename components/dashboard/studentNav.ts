@@ -9,18 +9,22 @@ import {
   IconFolder,
   IconHome,
   IconPackage,
+  IconQuran,
   IconTask,
   IconTeacherBadge,
 } from "@/components/icons";
+import { isRamadanSeason } from "@/lib/ramadan";
 import { DashboardNavItem } from "./DashboardShell";
 
 export function useStudentNav(): DashboardNavItem[] {
   const t = useTranslations("Dashboard.nav");
+  const tr = useTranslations("Ramadan");
   return [
     { href: "/dashboard/student", label: t("home"), icon: IconHome },
     { href: "/dashboard/student/teachers", label: t("teachers"), icon: IconTeacherBadge },
     { href: "/dashboard/student/lessons", label: t("myLessons"), icon: IconBook },
     { href: "/dashboard/student/groups", label: t("groups"), icon: IconFamily },
+    ...(isRamadanSeason() ? [{ href: "/dashboard/student/ramadan", label: tr("nav"), icon: IconQuran }] : []),
     { href: "/dashboard/student/packages", label: t("myPackages"), icon: IconPackage },
     { href: "/dashboard/student/homework", label: t("homework"), icon: IconTask },
     { href: "/dashboard/student/reports", label: t("reports"), icon: IconChart },

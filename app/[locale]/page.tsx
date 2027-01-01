@@ -15,6 +15,10 @@ import {
   IconTeacherBadge,
   IconTarget,
 } from "@/components/icons";
+import RamadanBanner from "@/components/RamadanBanner";
+
+// Rebuilt daily so the Ramadan banner goes away on its own.
+export const revalidate = 86400;
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -117,6 +121,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           ))}
         </div>
       </section>
+
+      <div className="container-page">
+        <RamadanBanner href="/ramadan" />
+      </div>
 
       {/* Programs */}
       <section className="section">

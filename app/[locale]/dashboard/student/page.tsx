@@ -30,6 +30,7 @@ import {
 } from "@/lib/quranPlan";
 import { getSurahByNumber } from "@/data/quranSurahs";
 import { formatTimeSlot } from "@/lib/timeSlots";
+import RamadanBanner from "@/components/RamadanBanner";
 
 const TYPE_KEYS: Record<HomeworkType, "typeRecitation" | "typeReview" | "typeTajweed"> = {
   recitation: "typeRecitation",
@@ -179,6 +180,8 @@ export default function StudentDashboardPage() {
           <h1 className="text-xl font-extrabold text-ink sm:text-2xl">{t("greeting", { name: studentName })}</h1>
           <p className="text-sm text-ink-soft">{t("homeSubtitle")}</p>
         </div>
+
+        <RamadanBanner href="/dashboard/student/ramadan" />
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           <div className="card flex flex-col items-center gap-3 p-6 text-center">

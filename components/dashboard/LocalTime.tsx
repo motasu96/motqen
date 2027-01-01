@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { deviceTime, formatTimeSlot, platformNow } from "@/lib/timeSlots";
 
@@ -8,7 +9,10 @@ import { deviceTime, formatTimeSlot, platformNow } from "@/lib/timeSlots";
 export default function LocalTime({ date, time }: { date?: string; time: string }) {
   const locale = useLocale();
   const t = useTranslations("Dashboard.common");
-  const local = deviceTime(date ?? platformNow().iso, time);
+  // The server's clock is nobody's local time, so wait for the browser.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const local = mounted ? deviceTime(date ?? platformNow().iso, time) : null;
   if (!local) return null;
   return (
     <span className="text-xs text-ink-soft">

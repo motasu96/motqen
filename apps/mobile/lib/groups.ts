@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { getGroupSeats } from "./staff/groups";
 
 export type GroupSessionRow = {
   id: string;
@@ -8,6 +9,10 @@ export type GroupSessionRow = {
   program_slug: string | null;
   course_slug: string | null;
   day_of_week: number;
+  // Added by web migration 0037; missing until it has been run.
+  days_of_week?: number[] | null;
+  season?: "ramadan" | "last_ten" | null;
+  ends_on?: string | null;
   session_time: string;
   capacity: number;
   created_at: string;
@@ -16,10 +21,14 @@ export type GroupSessionRow = {
 export type GroupWithTeacher = GroupSessionRow & { teacherName: string; enrolledCount: number };
 
 export async function listAllGroupsForStudents(): Promise<GroupWithTeacher[]> {
-  const { data } = await supabase
-    .from("group_sessions")
-    .select("*, teachers(name), group_enrollments(count)")
-    .order("created_at", { ascending: false });
+  const [{ data }, seats] = await Promise.all([
+    supabase
+      .from("group_sessions")
+      .select("*, teachers(name), group_enrollments(count)")
+      .order("created_at", { ascending: false }),
+    // A student can only read their own enrollment, so counting rows is wrong.
+    getGroupSeats(supabase),
+  ]);
 
   return (data ?? []).map((row) => {
     const teacher = row.teachers as unknown as { name: string } | { name: string }[] | null;
@@ -28,7 +37,7 @@ export async function listAllGroupsForStudents(): Promise<GroupWithTeacher[]> {
     return {
       ...(row as unknown as GroupSessionRow),
       teacherName: teacherName ?? "",
-      enrolledCount: enrollments?.[0]?.count ?? 0,
+      enrolledCount: seats ? seats.get(row.id as string) ?? 0 : enrollments?.[0]?.count ?? 0,
     };
   });
 }

@@ -13,7 +13,7 @@ export const GRADE_LABEL_TRANSLATION_KEYS: Record<GradeLabel, string> = {
   pass: "gradePass",
 };
 
-export type CertScope = "parts" | "khatm" | "course";
+export type CertScope = "parts" | "khatm" | "course" | "ramadan";
 export type Gender = "male" | "female";
 
 export type CertificateRow = {

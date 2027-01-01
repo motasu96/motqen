@@ -64,7 +64,7 @@ export default async function VerifyCertificatePage({
                 <div className="text-sm font-bold text-ink">
                   {certificateTitle(cert.scope, locale)} — {certificateAmount(cert, locale)}
                 </div>
-                <div className="text-xs text-ink-soft">{cert.narration}</div>
+                {cert.scope !== "ramadan" && <div className="text-xs text-ink-soft">{cert.narration}</div>}
               </div>
               {cert.juz_names && (
                 <div>

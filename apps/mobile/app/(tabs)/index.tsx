@@ -23,6 +23,7 @@ import PulseBadge from "../../components/PulseBadge";
 import PaidLessonsNotice from "../../components/PaidLessonsNotice";
 import { fonts, gradientFor, Palette, radius, shadow, useTheme } from "../../lib/theme";
 import { formatTimeSlot } from "../../lib/timeSlots";
+import { ramadanDay } from "../../lib/ramadan";
 
 const DAY_LABELS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 
@@ -151,6 +152,19 @@ export default function HomeScreen() {
           <ActivityIndicator color={colors.gold} style={{ marginTop: 12 }} />
         ) : (
           <>
+            {ramadanDay() <= 30 && (
+              <TouchableOpacity style={styles.rowCard} activeOpacity={0.75} onPress={() => router.push("/ramadan")}>
+                <View style={[styles.iconBubble, { backgroundColor: colors.goldLight }]}>
+                  <Ionicons name="moon-outline" size={20} color={colors.goldDark} />
+                </View>
+                <View style={styles.rowCardText}>
+                  <Text style={styles.cardTitle}>رمضان مع متقن</Text>
+                  <Text style={styles.cardDesc}>حلقات مجانية وتحدّي ختمة القرآن</Text>
+                </View>
+                <Ionicons name="chevron-back" size={18} color={colors.inkSoft} />
+              </TouchableOpacity>
+            )}
+
             {/* Overall memorization progress */}
             {planData && (
               <View style={styles.card}>

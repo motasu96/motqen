@@ -6,7 +6,7 @@ import { programs } from "./programs";
 
 // parts = memorized N juz', khatm = the whole Quran, course = completed one
 // of a program's courses (e.g. the Tajweed program's "تأهيل السند").
-export type CertScope = "parts" | "khatm" | "course";
+export type CertScope = "parts" | "khatm" | "course" | "ramadan";
 
 export function studentPhrases(gender: Gender) {
   return gender === "female"
@@ -19,6 +19,7 @@ export function teacherLabel(gender: Gender): string {
 }
 
 export function certificateTitle(scope: CertScope): string {
+  if (scope === "ramadan") return "شهادة إتمام رمضان";
   if (scope === "course") return "شهادة إتمام دورة";
   return scope === "khatm" ? "شهادة ختم القرآن الكريم" : "شهادة حفظ";
 }
@@ -35,6 +36,21 @@ export function courseTitle(programSlug: string | null, courseSlug: string | nul
   return course?.title ?? "";
 }
 
+// Ramadan certificates: course_slug says what for, and the Hijri year comes
+// from the date it was issued.
+export function ramadanYear(issuedAt: string): string {
+  const text = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${issuedAt}T00:00:00Z`)
+  );
+  return /\d{4}/.exec(text)?.[0] ?? "";
+}
+
+export function ramadanAchievement(cert: { juz_count: number | null; course_slug?: string | null }): string {
+  if (cert.course_slug === "circle") return "حلقة رمضان";
+  const khatmas = Math.max(1, Math.floor((cert.juz_count ?? 30) / 30));
+  return khatmas === 1 ? "ختمة تلاوة" : khatmas === 2 ? "ختمتا تلاوة" : `${khatmas} ختمات تلاوة`;
+}
+
 // What the certificate was awarded for, in one short phrase.
 export function certificateAmount(cert: {
   scope: CertScope;
@@ -42,6 +58,7 @@ export function certificateAmount(cert: {
   program_slug: string | null;
   course_slug?: string | null;
 }): string {
+  if (cert.scope === "ramadan") return ramadanAchievement(cert);
   if (cert.scope === "course") return courseTitle(cert.program_slug, cert.course_slug ?? null) || "—";
   return amountShort(cert.scope, cert.juz_count);
 }

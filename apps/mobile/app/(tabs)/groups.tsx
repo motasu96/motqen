@@ -13,6 +13,7 @@ import { formatTimeSlot } from "../../lib/timeSlots";
 import { getTeacherWhatsApps } from "../../lib/teachers";
 import { openWhatsApp } from "../../lib/contact";
 import LocalTime from "../../components/LocalTime";
+import { groupDays, groupHasEnded } from "../../lib/staff/groups";
 
 const DAY_LABELS = ["السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
 
@@ -22,7 +23,11 @@ export default function GroupsScreen() {
   const styles = getStyles(colors);
   const router = useRouter();
   const studentId = session?.user?.id;
-  const { teacherId: teacherIdFilter, programSlug: programFilter } = useLocalSearchParams<{ teacherId?: string; programSlug?: string }>();
+  const { teacherId: teacherIdFilter, programSlug: programFilter, season: seasonFilter } = useLocalSearchParams<{
+    teacherId?: string;
+    programSlug?: string;
+    season?: string;
+  }>();
 
   const [groups, setGroups] = useState<GroupWithTeacher[]>([]);
   const [enrolledIds, setEnrolledIds] = useState<Set<string>>(new Set());
@@ -117,9 +122,14 @@ export default function GroupsScreen() {
   // teacher's booking calendar: narrow the list, keeping a way back to all.
   const filterProgram = programFilter ? getProgramBySlug(programFilter) : undefined;
   const visibleGroups = groups.filter(
-    (g) => (!teacherIdFilter || g.teacher_id === teacherIdFilter) && (!programFilter || g.program_slug === programFilter)
+    (g) =>
+      (!teacherIdFilter || g.teacher_id === teacherIdFilter) &&
+      (!programFilter || g.program_slug === programFilter) &&
+      (!seasonFilter || Boolean(g.season)) &&
+      // A circle whose dates are over stays visible only to its members.
+      (!groupHasEnded(g) || enrolledIds.has(g.id))
   );
-  const filtered = Boolean(teacherIdFilter || programFilter);
+  const filtered = Boolean(teacherIdFilter || programFilter || seasonFilter);
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
@@ -131,8 +141,9 @@ export default function GroupsScreen() {
         ListHeaderComponent={
           filtered ? (
             <View style={{ marginBottom: 12, gap: 6 }}>
+              {seasonFilter ? <Text style={styles.filterTitle}>حلقات رمضان</Text> : null}
               {filterProgram ? <Text style={styles.filterTitle}>حلقات برنامج «{filterProgram.title}»</Text> : null}
-              <TouchableOpacity onPress={() => router.setParams({ teacherId: undefined, programSlug: undefined })}>
+              <TouchableOpacity onPress={() => router.setParams({ teacherId: undefined, programSlug: undefined, season: undefined })}>
                 <Text style={styles.showAllLink}>عرض كل الحلقات</Text>
               </TouchableOpacity>
             </View>
@@ -142,7 +153,9 @@ export default function GroupsScreen() {
           <View style={styles.emptyWrap}>
             <Ionicons name="people-outline" size={40} color={colors.line} />
             <Text style={styles.empty}>
-              {filterProgram
+              {seasonFilter
+                ? "ستُعلن حلقات رمضان قريبًا"
+                : filterProgram
                 ? `لا توجد حلقات جماعية متاحة حاليًا في برنامج «${filterProgram.title}»`
                 : teacherIdFilter
                   ? "لا توجد حلقات جماعية متاحة لهذا المعلم حاليًا"
@@ -166,6 +179,11 @@ export default function GroupsScreen() {
                     <Text style={styles.badgeText}>{program.title}</Text>
                   </View>
                 )}
+                {g.season && (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>{g.season === "last_ten" ? "العشر الأواخر" : "حلقة رمضان"}</Text>
+                  </View>
+                )}
                 {course && (
                   <View style={styles.badge}>
                     <Text style={styles.badgeText}>{course.title}</Text>
@@ -179,7 +197,7 @@ export default function GroupsScreen() {
               <View style={styles.metaRow}>
                 <Ionicons name="calendar-outline" size={14} color={colors.inkSoft} />
                 <Text style={styles.meta}>
-                  {DAY_LABELS[g.day_of_week] ?? ""} · {formatTimeSlot(g.session_time)} بتوقيت غزة
+                  {groupDays(g).map((d) => DAY_LABELS[d]).join("، ")} · {formatTimeSlot(g.session_time)} بتوقيت غزة
                 </Text>
               </View>
               <LocalTime time={g.session_time} />

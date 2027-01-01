@@ -1,5 +1,6 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { getTeacherRatings } from "./ratings";
+import { getGroupSeats, groupDays, groupHasEnded } from "./groups";
 
 // Maps a program to the specialty label(s) a teacher must have to teach it
 // — the same free-text labels used on the "join as teacher" application
@@ -17,7 +18,7 @@ export type MatchedGroup = {
   id: string;
   title: string;
   titleEn: string | null;
-  dayOfWeek: number;
+  days: number[];
   sessionTime: string;
   capacity: number;
   enrolledCount: number;
@@ -34,12 +35,15 @@ export async function findMatchingGroups(
   params: { programSlug: string }
 ): Promise<MatchedGroup[]> {
   if (!params.programSlug) return [];
-  const { data } = await supabase
-    .from("group_sessions")
-    .select("id, title, title_en, day_of_week, session_time, capacity, teachers(id, name), group_enrollments(count)")
-    .eq("program_slug", params.programSlug);
+  const [{ data }, seats] = await Promise.all([
+    supabase
+      .from("group_sessions")
+      .select("*, teachers(id, name), group_enrollments(count)")
+      .eq("program_slug", params.programSlug),
+    getGroupSeats(supabase),
+  ]);
 
-  return (data ?? []).map((row) => {
+  return (data ?? []).filter((row) => !groupHasEnded(row as { ends_on?: string | null })).map((row) => {
     const teacher = row.teachers as unknown as { id: string; name: string } | { id: string; name: string }[] | null;
     const t = Array.isArray(teacher) ? teacher[0] : teacher;
     const enrollments = row.group_enrollments as unknown as { count: number }[] | undefined;
@@ -47,10 +51,10 @@ export async function findMatchingGroups(
       id: row.id as string,
       title: row.title as string,
       titleEn: (row.title_en as string | null) ?? null,
-      dayOfWeek: row.day_of_week as number,
+      days: groupDays(row as unknown as { day_of_week: number; days_of_week?: number[] | null }),
       sessionTime: row.session_time as string,
       capacity: row.capacity as number,
-      enrolledCount: enrollments?.[0]?.count ?? 0,
+      enrolledCount: seats ? seats.get(row.id as string) ?? 0 : enrollments?.[0]?.count ?? 0,
       teacherId: t?.id ?? "",
       teacherName: t?.name ?? "",
     };

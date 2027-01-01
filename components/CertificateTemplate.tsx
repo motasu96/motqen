@@ -11,6 +11,8 @@ import {
   courseTitle,
   gregorianDate,
   hijriDate,
+  ramadanAchievement,
+  ramadanYear,
   studentPhrases,
   teacherLabel,
 } from "@/lib/certificateFormat";
@@ -38,6 +40,8 @@ export default function CertificateTemplate({
   const program = programs.find((p) => p.slug === cert.program_slug);
   const programTitle = program ? localize(program, locale).title : "—";
   const isCourse = cert.scope === "course";
+  const isRamadan = cert.scope === "ramadan";
+  const ramadanLabel = isRamadan ? `رمضان ${ramadanYear(cert.issued_at)}هـ` : "";
   const courseName = isCourse ? courseTitle(cert.program_slug, cert.course_slug, "ar") || "—" : "";
   const gradeLabelText =
     cert.grade_label &&
@@ -97,14 +101,23 @@ export default function CertificateTemplate({
         </div>
 
         <p style={{ margin: "14px 0 0", maxWidth: 680, fontSize: 17, lineHeight: 1.8, color: BODY }}>
-          {isCourse
+          {isRamadan
+            ? cert.course_slug === "circle"
+              ? `قد ${g.completed} حلقة ${ramadanLabel} لتلاوة القرآن الكريم وتصحيحها، سائلين الله ${blessingPhrase(cert.student_gender)}.`
+              : `قد ${g.completed} ختم القرآن الكريم تلاوةً في ${ramadanLabel} ضمن تحدّي الختمة، سائلين الله ${blessingPhrase(cert.student_gender)}.`
+            : isCourse
             ? `قد ${g.completed} دورة «${courseName}» ضمن برنامج «${programTitle}»، ${g.passed} الاختبار النهائي بنجاح، سائلين الله ${blessingPhrase(cert.student_gender)}.`
             : `قد ${g.completed} حفظ ما يلي من كتاب الله تعالى، ${g.passed} الاختبار النهائي بنجاح، سائلين الله ${blessingPhrase(cert.student_gender)}.`}
         </p>
 
         {(() => {
           const gradeValue = gradeLabelText ?? (cert.grade_percent != null ? `${cert.grade_percent}%` : "—");
-          const cells: { label: string; en: string; value: string; accent?: boolean }[] = isCourse
+          const cells: { label: string; en: string; value: string; accent?: boolean }[] = isRamadan
+            ? [
+                { label: "المناسبة", en: "Occasion", value: ramadanLabel },
+                { label: "الإنجاز", en: "Achievement", value: ramadanAchievement(cert, "ar"), accent: true },
+              ]
+            : isCourse
             ? [
                 { label: "البرنامج", en: "Program", value: programTitle },
                 { label: "الدورة", en: "Course", value: courseName },

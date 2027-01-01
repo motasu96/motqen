@@ -9,6 +9,12 @@ export const TIME_SLOT_OPTIONS: string[] = Array.from({ length: 29 }, (_, i) => 
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 });
 
+// Circles can also meet early and late (after Fajr, after Tarawih).
+export const GROUP_TIME_OPTIONS: string[] = Array.from({ length: 38 }, (_, i) => {
+  const totalMinutes = 5 * 60 + i * 30; // 05:00 .. 23:30
+  return `${String(Math.floor(totalMinutes / 60)).padStart(2, "0")}:${String(totalMinutes % 60).padStart(2, "0")}`;
+});
+
 export const DEFAULT_AVAILABLE_TIMES = ["16:00", "17:30", "19:00", "20:30"];
 
 // A time as the canonical "HH:MM" it is compared and stored by. Also reads the
