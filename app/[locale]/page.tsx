@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { openPrograms } from "@/data/programs";
 import ProgramCard from "@/components/ProgramCard";
+import QuranTicker from "@/components/QuranTicker";
 import { SectionHeading } from "@/components/ui";
 import { localize } from "@/lib/localize";
 import { getActiveTeachers } from "@/lib/supabase/teachers";
@@ -49,11 +50,16 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <>
+      {/* Verses and hadiths */}
+      <section className="border-b border-line bg-card">
+        <QuranTicker />
+      </section>
+
       {/* Hero */}
       <section className="bg-soft">
-        <div className="container-page grid items-end gap-8 pt-11 md:grid-cols-[5fr_6fr] md:gap-8 md:pt-16 lg:grid-cols-[4fr_6fr] lg:pt-20">
-          <div className="self-center md:pb-16 lg:pb-20">
-            <h1 
+        <div className="container-page grid items-end gap-8 pt-10 md:grid-cols-[5fr_6fr] md:gap-8 md:pt-12 lg:grid-cols-[4fr_6fr] lg:pt-14">
+          <div className="self-center md:pb-12 lg:pb-14">
+            <h1
               className={`font-bold text-ink ${
                 locale === "en"
                   ? "text-4xl leading-tight lg:text-5xl lg:leading-tight"
