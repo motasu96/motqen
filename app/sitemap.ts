@@ -48,7 +48,7 @@ async function loadArticleEntries(): Promise<{ slug: string; date: string }[]> {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
-  const staticRoutes = ["", "/about", "/programs", "/pricing", "/ramadan", "/teachers", "/articles", "/contact"].map(
+  const staticRoutes = ["", "/about", "/programs", "/pricing", "/ramadan", "/teachers", "/articles", "/faq", "/child-safety", "/contact"].map(
     (path) => entry(path, now)
   );
 

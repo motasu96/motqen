@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 import { ReactNode } from "react";
+import BookingBar, { hasBookingBar } from "./BookingBar";
 import Header from "./Header";
 import RamadanStrip from "./RamadanStrip";
 import Footer from "./Footer";
@@ -32,6 +33,8 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
     );
   }
 
+  const bookingBar = hasBookingBar(pathname);
+
   return (
     <>
       <a
@@ -47,8 +50,12 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
       </main>
       <Footer />
       <DonatePopup />
-      <ChatWidget />
-      <WhatsAppButton />
+      {bookingBar && <BookingBar />}
+      {/* --bar lifts the floating buttons, and the page's end, above the bar. */}
+      <div className={bookingBar ? "max-md:pb-[var(--bar)] max-md:[--bar:4.75rem]" : undefined}>
+        <ChatWidget />
+        <WhatsAppButton />
+      </div>
     </>
   );
 }

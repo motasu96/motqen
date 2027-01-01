@@ -9,6 +9,8 @@ export default function Footer() {
   const tNav = useTranslations("Nav");
   const tContact = useTranslations("Contact");
   const tSite = useTranslations("Site");
+  const tFaq = useTranslations("Faq");
+  const tSafety = useTranslations("ChildSafety");
 
   const QUICK_LINKS = [
     { href: "/", label: tNav("home") },
@@ -20,6 +22,7 @@ export default function Footer() {
 
   const HELP_LINKS = [
     { href: "/about", label: tNav("about") },
+    { href: "/faq", label: tFaq("nav") },
     { href: "/contact", label: tNav("contact") },
     { href: "/donate", label: tNav("donate") },
     { href: "/login", label: tNav("login") },
@@ -75,7 +78,10 @@ export default function Footer() {
           <p className="text-xs text-ink-soft">
             © {new Date().getFullYear()} {tSite("siteName")} — {t("rights")}
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link href="/child-safety" className="text-xs text-ink-soft hover:text-gold-dark">
+              {tSafety("nav")}
+            </Link>
             <Link href="/privacy" className="text-xs text-ink-soft hover:text-gold-dark">
               {tNav("privacy")}
             </Link>

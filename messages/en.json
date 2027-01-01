@@ -1511,5 +1511,140 @@
     "gradeVeryGood": "Very Good",
     "gradeGood": "Good",
     "gradePass": "Pass"
+  },
+  "Cta": {
+    "book": "Book your free lesson"
+  },
+  "Faq": {
+    "metaTitle": "FAQ | Motqen",
+    "metaDescription": "Short answers about sign-up, lessons, prices and certificates at Motqen.",
+    "nav": "FAQ",
+    "title": "Frequently asked questions",
+    "intro": "If your question is not here, write to us.",
+    "contact": "Contact us",
+    "items": [
+      {
+        "q": "Is Motqen free?",
+        "a": "Group circles are completely free. Private lessons are paid, and each new student's first private lesson is a free trial."
+      },
+      {
+        "q": "How do I start?",
+        "a": "Create your account and choose a program, then book a trial lesson with the teacher you choose, or join a group circle.",
+        "href": "/signup",
+        "link": "Create an account"
+      },
+      {
+        "q": "How much are private lessons and how do I pay?",
+        "a": "Packages are on the pricing page. You pay by arranging it with the administration on WhatsApp; the site never asks for your card details.",
+        "href": "/pricing",
+        "link": "Pricing"
+      },
+      {
+        "q": "Where do lessons take place?",
+        "a": "Online with video and sound, on Google Meet, Zoom or Jitsi Meet. You enter the lesson from your account at its time."
+      },
+      {
+        "q": "Which time zone are the times in?",
+        "a": "All times on the site and in the app are Gaza time. If you live elsewhere, work out the difference before booking."
+      },
+      {
+        "q": "Can I choose my teacher?",
+        "a": "Yes. Browse the teachers' pages and book with the one who suits you.",
+        "href": "/teachers",
+        "link": "Teachers"
+      },
+      {
+        "q": "What if I can't attend a private lesson?",
+        "a": "Cancel at least 24 hours before it and the lesson returns to your balance. Later cancellations do not return it."
+      },
+      {
+        "q": "Do you accept children?",
+        "a": "Yes, boys for now, signed up by a guardian with the guardian's own phone and email. A guardian may attend any lesson.",
+        "href": "/child-safety",
+        "link": "Child protection policy"
+      },
+      {
+        "q": "Is sign-up open to women and girls?",
+        "a": "Not yet. We will open it once women teachers join our team. Write to us if you want to be told when it opens.",
+        "href": "/contact",
+        "link": "Contact us"
+      },
+      {
+        "q": "Do I get a certificate?",
+        "a": "Certificates are issued for what you complete on the platform, with a code anyone can verify. They are not academic certificates and do not replace an Ijazah."
+      },
+      {
+        "q": "How do I get an Ijazah?",
+        "a": "By reciting the whole Quran to a sheikh who holds one. Contact us before signing up so we can tell you what is available. You are entitled to see the sheikh's chain before you begin.",
+        "href": "/contact",
+        "link": "Contact us"
+      },
+      {
+        "q": "How do I delete my account?",
+        "a": "From inside the app, or by writing to us.",
+        "href": "/delete-account",
+        "link": "Delete account"
+      },
+      {
+        "q": "I want to teach at Motqen. What do I do?",
+        "a": "Send an application with your qualifications. The administration reviews it and replies to you.",
+        "href": "/join-as-teacher",
+        "link": "Join as a teacher"
+      }
+    ]
+  },
+  "ChildSafety": {
+    "metaTitle": "Child protection policy | Motqen",
+    "eyebrow": "Child protection",
+    "nav": "Child protection",
+    "title": "How we protect your children in lessons",
+    "lastUpdated": "Last updated: January 2, 2027",
+    "intro": "This policy covers every student under 18. Everyone who teaches or works at Motqen must follow it.",
+    "sections": [
+      {
+        "title": "The guardian's role",
+        "body": [
+          "A guardian signs the child up with the guardian's own phone and email, and agrees to the use of the platform on the child's behalf.",
+          "A guardian may attend any lesson, at any time, without asking first. We advise holding lessons in an open part of the home, not behind a closed door."
+        ]
+      },
+      {
+        "title": "What teachers must do",
+        "body": [
+          "Treat the child with respect and gentleness: no hitting, threats, insults or mockery.",
+          "Keep conversation with the child to the lesson. Both teacher and student dress appropriately.",
+          "Never ask a child for photos or private information, give gifts, ask for money, or arrange to meet outside the platform."
+        ]
+      },
+      {
+        "title": "Contact outside lessons",
+        "body": [
+          "Contact is with the guardian, on the guardian's number, not with the child directly. Teachers do not add children to their personal accounts or message them there."
+        ]
+      },
+      {
+        "title": "Photos and recording",
+        "body": [
+          "Recording a lesson, photographing a child, or publishing a child's image or voice is not allowed without the guardian's prior consent."
+        ]
+      },
+      {
+        "title": "Accepting teachers",
+        "body": [
+          "The administration reviews each teacher's application and qualifications before accepting them. This review is not an official background check and does not replace a guardian's own attention."
+        ]
+      },
+      {
+        "title": "How to report a concern",
+        "body": [
+          "If you see or hear anything that worries you, even if you are not sure, write to the administration on WhatsApp at +970 56 784 1689 or at info@motqen.site. No child or guardian will be blamed for reporting.",
+          "We stop the teacher's lessons with the child until we have looked into the report, listen to the guardian, and tell them what we concluded. Only those who need to know see the report.",
+          "Anyone found to have broken this policy has their account suspended, and we cooperate with the authorities where needed.",
+          "If a child is in danger now, call the police or the child protection service in your country first."
+        ]
+      }
+    ],
+    "contactTitle": "A question or a concern?",
+    "contactDesc": "Write to us any time at info@motqen.site or on WhatsApp."
   }
 }
