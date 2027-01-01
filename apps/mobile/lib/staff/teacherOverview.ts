@@ -1,4 +1,5 @@
 import { SupabaseClient } from "@supabase/supabase-js";
+import { getTeacherRatings } from "./ratings";
 import { buildPlan, overallProgressPercent, weekIndexForDate } from "../quranPlan";
 
 export type TeacherOverviewStats = {
@@ -142,10 +143,10 @@ export async function getTeacherReportsData(
 ): Promise<TeacherReportsData> {
   const thisMonth = monthBounds(0);
 
-  const [{ data: bookingRows }, { data: lessonRows }, { data: teacherRow }] = await Promise.all([
+  const [{ data: bookingRows }, { data: lessonRows }, ratings] = await Promise.all([
     supabase.from("bookings").select("student_id").eq("teacher_id", teacherId),
     supabase.from("lessons").select("attended, session_date").eq("teacher_id", teacherId),
-    supabase.from("teachers").select("rating").eq("id", teacherId).maybeSingle(),
+    getTeacherRatings(supabase, [teacherId]),
   ]);
 
   const studentIds = Array.from(new Set((bookingRows ?? []).map((r) => r.student_id as string)));
@@ -197,7 +198,7 @@ export async function getTeacherReportsData(
   return {
     avgStudentProgress,
     attendanceRatePercent,
-    rating: (teacherRow?.rating as number | null | undefined) ?? null,
+    rating: ratings.get(teacherId)?.average ?? null,
     completedThisMonth,
     weeklySessions,
   };

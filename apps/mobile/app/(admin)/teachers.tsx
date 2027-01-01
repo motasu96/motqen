@@ -15,7 +15,6 @@ type TeacherListRow = {
   years_experience: number;
   students_count: number;
   completed_sessions: number;
-  rating: number;
 };
 
 export default function AdminTeachers() {
@@ -30,7 +29,7 @@ export default function AdminTeachers() {
       listPendingApplications(supabase),
       supabase
         .from("teachers")
-        .select("id, name, title, status, specialties, years_experience, students_count, completed_sessions, rating")
+        .select("id, name, title, status, specialties, years_experience, students_count, completed_sessions")
         .order("created_at", { ascending: false }),
     ]);
     setApplications(apps);
@@ -111,7 +110,7 @@ export default function AdminTeachers() {
                   </View>
                   {t.title ? <Muted>{t.title}</Muted> : null}
                   <Muted>
-                    {t.students_count} طالب · {t.completed_sessions} حصة · تقييم {t.rating} · خبرة {t.years_experience} سنة
+                    {t.students_count} طالب · {t.completed_sessions} حصة · خبرة {t.years_experience} سنة
                   </Muted>
                   {t.specialties?.length ? <Muted>{t.specialties.join("، ")}</Muted> : null}
                 </View>

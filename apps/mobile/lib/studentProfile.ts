@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { normalizeTimeSlot } from "./timeSlots";
 
 export type StudentRow = {
   id: string;
@@ -52,7 +53,7 @@ export async function listUpcomingBookings(userId: string): Promise<UpcomingBook
     return {
       id: row.id as string,
       date: row.session_date as string,
-      time: row.session_time as string,
+      time: normalizeTimeSlot(row.session_time as string),
       teacherId: row.teacher_id as string,
       teacherName: teacherName ?? "",
     };

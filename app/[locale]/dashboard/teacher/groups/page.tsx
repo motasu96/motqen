@@ -24,6 +24,7 @@ import { useToast } from "@/components/Toast";
 import { programs } from "@/data/programs";
 import { localize } from "@/lib/localize";
 import { IconCalendar, IconClock, IconFamily, IconX } from "@/components/icons";
+import { formatTimeSlot } from "@/lib/timeSlots";
 
 type FormState = {
   title: string;
@@ -402,7 +403,7 @@ function TeacherGroupsPageInner() {
                 <div className="flex flex-col gap-2 border-y border-line py-4 text-sm">
                   <div className="flex items-center gap-2 text-ink-soft">
                     <IconCalendar className="h-4 w-4 text-gold" />
-                    {dayLabel} · {g.session_time}
+                    {dayLabel} · {formatTimeSlot(g.session_time, locale)}
                   </div>
                   <div className="flex items-center gap-2 text-ink-soft">
                     <IconClock className="h-4 w-4 text-gold" />

@@ -29,6 +29,7 @@ import {
   PlanDirection,
 } from "@/lib/quranPlan";
 import { getSurahByNumber } from "@/data/quranSurahs";
+import { formatTimeSlot } from "@/lib/timeSlots";
 
 const TYPE_KEYS: Record<HomeworkType, "typeRecitation" | "typeReview" | "typeTajweed"> = {
   recitation: "typeRecitation",
@@ -206,7 +207,7 @@ export default function StudentDashboardPage() {
             {nextLesson ? (
               <>
                 <h3 className="text-lg font-extrabold text-ink">{nextLesson.date}</h3>
-                <p className="text-xs text-ink-soft">{tc("at")} {nextLesson.time}</p>
+                <p className="text-xs text-ink-soft">{tc("at")} {formatTimeSlot(nextLesson.time, locale)}</p>
                 <span className="w-fit rounded-pill bg-gold-light px-3 py-1 text-xs font-bold text-gold-dark">
                   {tc("with")} {nextLesson.teacherName}
                 </span>

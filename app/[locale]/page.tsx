@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { openPrograms } from "@/data/programs";
 import ProgramCard from "@/components/ProgramCard";
-import { Eyebrow, SectionHeading, Stat } from "@/components/ui";
+import { Eyebrow, SectionHeading } from "@/components/ui";
 import QuranTicker from "@/components/QuranTicker";
 import {
   IconAward,
@@ -33,13 +33,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     { ...FEATURES[0], position: "left-3 top-3 sm:left-6 sm:top-6" },
     { ...FEATURES[2], position: "right-3 bottom-3 sm:right-6 sm:bottom-6" },
     { ...FEATURES[1], position: "left-3 bottom-3 sm:left-6 sm:bottom-6" },
-  ];
-
-  const STATS = [
-    { value: "+1000", label: t("stat1Label") },
-    { value: "+30", label: t("stat2Label") },
-    { value: "+150", label: t("stat3Label") },
-    { value: "+1500", label: t("stat4Label") },
   ];
 
   const VALUES = [
@@ -134,15 +127,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <ProgramCard key={p.slug} program={p} />
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* Stats */}
-      <section className="container-page pb-6">
-        <div className="card grid grid-cols-2 gap-8 p-8 sm:p-10 md:grid-cols-4">
-          {STATS.map((s) => (
-            <Stat key={s.label} value={s.value} label={s.label} />
-          ))}
         </div>
       </section>
 

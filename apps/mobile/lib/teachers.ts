@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { getTeacherRatings, RatingSummary } from "./staff/ratings";
 
 export type Teacher = {
   id: string;
@@ -13,7 +14,9 @@ export type Teacher = {
     students: number;
     yearsExperience: number;
     completedSessions: number;
-    rating: number;
+    // Average of the students' reviews; null while there are none.
+    rating: number | null;
+    reviewsCount: number;
   };
   specialties: string[];
 };
@@ -31,11 +34,10 @@ type TeacherRow = {
   years_experience: number;
   students_count: number;
   completed_sessions: number;
-  rating: number;
   status: "active" | "suspended";
 };
 
-function mapTeacherRow(row: TeacherRow): Teacher {
+function mapTeacherRow(row: TeacherRow, rating?: RatingSummary): Teacher {
   return {
     id: row.id,
     slug: row.slug,
@@ -49,7 +51,8 @@ function mapTeacherRow(row: TeacherRow): Teacher {
       students: row.students_count,
       yearsExperience: row.years_experience,
       completedSessions: row.completed_sessions,
-      rating: row.rating,
+      rating: rating?.average ?? null,
+      reviewsCount: rating?.count ?? 0,
     },
     specialties: row.specialties ?? [],
   };
@@ -77,13 +80,18 @@ export async function getTeacherWhatsApps(teacherIds: string[]): Promise<Map<str
 }
 
 export async function getActiveTeachers(): Promise<Teacher[]> {
-  const { data } = await supabase.from("teachers").select("*").eq("status", "active").order("created_at");
-  return (data ?? []).map((row) => mapTeacherRow(row as TeacherRow));
+  const [{ data }, ratings] = await Promise.all([
+    supabase.from("teachers").select("*").eq("status", "active").order("created_at"),
+    getTeacherRatings(supabase),
+  ]);
+  return (data ?? []).map((row) => mapTeacherRow(row as TeacherRow, ratings.get(row.id as string)));
 }
 
 export async function getTeacherBySlug(slug: string): Promise<Teacher | null> {
   const { data } = await supabase.from("teachers").select("*").eq("slug", slug).eq("status", "active").single();
-  return data ? mapTeacherRow(data as TeacherRow) : null;
+  if (!data) return null;
+  const ratings = await getTeacherRatings(supabase, [data.id as string]);
+  return mapTeacherRow(data as TeacherRow, ratings.get(data.id as string));
 }
 
 export async function getStudentPrimaryTeacher(

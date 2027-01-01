@@ -1,4 +1,5 @@
 import { SupabaseClient } from "@supabase/supabase-js";
+import { normalizeTimeSlot } from "@/lib/timeSlots";
 
 export type BookingRow = {
   id: string;
@@ -24,14 +25,22 @@ export async function getTakenSlots(
   fromDate: string,
   toDate: string
 ): Promise<Set<string>> {
-  const { data } = await supabase
-    .from("bookings")
-    .select("session_date, session_time")
-    .eq("teacher_id", teacherId)
-    .eq("status", "confirmed")
-    .gte("session_date", fromDate)
-    .lte("session_date", toDate);
-  return new Set((data ?? []).map((r) => `${r.session_date}__${r.session_time}`));
+  // Row Level Security hides other students' bookings, so the taken hours come
+  // from a function that returns only those (migration 0035). Until it has been
+  // run, fall back to the bookings this user can see.
+  const rpc = await supabase.rpc("teacher_taken_slots", { p_teacher_id: teacherId, p_from: fromDate, p_to: toDate });
+  let rows = rpc.data as { session_date: string; session_time: string }[] | null;
+  if (rpc.error) {
+    const { data } = await supabase
+      .from("bookings")
+      .select("session_date, session_time")
+      .eq("teacher_id", teacherId)
+      .eq("status", "confirmed")
+      .gte("session_date", fromDate)
+      .lte("session_date", toDate);
+    rows = data;
+  }
+  return new Set((rows ?? []).map((r) => `${r.session_date}__${normalizeTimeSlot(r.session_time)}`));
 }
 
 export async function createBooking(
@@ -44,7 +53,7 @@ export async function createBooking(
       student_id: params.studentId,
       teacher_id: params.teacherId,
       session_date: params.date,
-      session_time: params.time,
+      session_time: normalizeTimeSlot(params.time),
     })
     .select("*")
     .single();
@@ -77,7 +86,7 @@ export async function listUpcomingBookings(supabase: SupabaseClient, studentId: 
     return {
       id: row.id as string,
       date: row.session_date as string,
-      time: row.session_time as string,
+      time: normalizeTimeSlot(row.session_time as string),
       teacherId: row.teacher_id as string,
       teacherName: teacherName ?? "",
     };
@@ -114,7 +123,7 @@ export async function listTeacherBookings(supabase: SupabaseClient, teacherId: s
     return {
       id: row.id as string,
       date: row.session_date as string,
-      time: row.session_time as string,
+      time: normalizeTimeSlot(row.session_time as string),
       studentId: row.student_id as string,
       studentName: studentName || "",
     };

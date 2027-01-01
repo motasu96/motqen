@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getActiveTeachers } from "@/lib/supabase/teachers";
 import { isWithinAvailableWindow, useOnlineTeacherIds } from "@/lib/supabase/presence";
 import { Teacher } from "@/data/teachers";
-import { Rating } from "@/components/ui";
+import { TeacherRating, TeacherSummary } from "@/components/TeacherStats";
 import { IconTeacherBadge } from "@/components/icons";
 import { localize } from "@/lib/localize";
 
@@ -84,10 +84,8 @@ export default function StudentTeachersPage() {
                 {onlineTeacherIds.has(teacher.id) && isWithinAvailableWindow(teacher.availableTimes, now) && (
                   <PulseBadge color="emerald" label={tc("teacherAvailableNow")} />
                 )}
-                <Rating value={teacher.stats.rating} />
-                <span className="text-xs text-ink-soft">
-                  {teacher.stats.students}+ {tTeachers("studentsSuffix")} · {teacher.stats.yearsExperience}+ {tTeachers("yearsSuffix")}
-                </span>
+                <TeacherRating stats={teacher.stats} />
+                <TeacherSummary stats={teacher.stats} />
               </Link>
             );
           })}

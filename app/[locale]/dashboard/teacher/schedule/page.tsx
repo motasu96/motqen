@@ -242,7 +242,7 @@ export default function TeacherSchedulePage() {
                     <div className="mb-1 flex items-center justify-between gap-1.5">
                       <span className="flex items-center gap-1.5 text-xs font-bold text-gold-dark">
                         <IconClock className="h-3.5 w-3.5" />
-                        {b.time}
+                        {formatTimeSlot(b.time, locale)}
                       </span>
                       {(liveRooms.get(b.id)?.studentCount ?? 0) > 0 && <PulseBadge color="red" label={tc("liveNowBadge")} />}
                     </div>

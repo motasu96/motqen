@@ -18,7 +18,9 @@ export type Teacher = {
     students: number;
     yearsExperience: number;
     completedSessions: number;
-    rating: number;
+    // Average of the students' reviews; null while there are none.
+    rating: number | null;
+    reviewsCount: number;
   };
   specialties: string[];
   en: TeacherTranslation;

@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getTeacherBookingInfo, getTeacherBySlugFromDb } from "@/lib/supabase/teachers";
 import { isWithinAvailableWindow, useOnlineTeacherIds } from "@/lib/supabase/presence";
 import { Teacher } from "@/data/teachers";
-import { Rating } from "@/components/ui";
+import { TeacherRating, TeacherStatTiles } from "@/components/TeacherStats";
 import { IconTeacherBadge } from "@/components/icons";
 import TeacherProfileTabs from "@/components/TeacherProfileTabs";
 import BookingCalendar from "@/components/dashboard/BookingCalendar";
@@ -92,26 +92,9 @@ export default function StudentTeacherProfilePage() {
               {onlineTeacherIds.has(teacher.id) && isWithinAvailableWindow(teacher.availableTimes, now) && (
                 <PulseBadge color="emerald" label={tc("teacherAvailableNow")} />
               )}
-              <Rating value={teacher.stats.rating} />
+              <TeacherRating stats={teacher.stats} />
 
-              <div className="grid w-full grid-cols-2 gap-4 border-t border-line pt-5 text-center">
-                <div>
-                  <div className="text-lg font-extrabold text-gold-dark">+{teacher.stats.students}</div>
-                  <div className="text-xs text-ink-soft">{tTeachers("statStudents")}</div>
-                </div>
-                <div>
-                  <div className="text-lg font-extrabold text-gold-dark">+{teacher.stats.yearsExperience}</div>
-                  <div className="text-xs text-ink-soft">{tTeachers("statYears")}</div>
-                </div>
-                <div>
-                  <div className="text-lg font-extrabold text-gold-dark">+{teacher.stats.completedSessions}</div>
-                  <div className="text-xs text-ink-soft">{tTeachers("statSessions")}</div>
-                </div>
-                <div>
-                  <div className="text-lg font-extrabold text-gold-dark">{teacher.stats.rating}</div>
-                  <div className="text-xs text-ink-soft">{tTeachers("statRating")}</div>
-                </div>
-              </div>
+              <TeacherStatTiles stats={teacher.stats} />
             </aside>
 
             <TeacherProfileTabs teacher={teacher} />

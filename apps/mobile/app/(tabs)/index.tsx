@@ -22,6 +22,7 @@ import { isWithinAvailableWindow, useLiveRooms, useOnlineTeacherIds } from "../.
 import PulseBadge from "../../components/PulseBadge";
 import PaidLessonsNotice from "../../components/PaidLessonsNotice";
 import { fonts, gradientFor, Palette, radius, shadow, useTheme } from "../../lib/theme";
+import { formatTimeSlot } from "../../lib/timeSlots";
 
 const DAY_LABELS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 
@@ -252,7 +253,7 @@ export default function HomeScreen() {
                       <View style={styles.rowText}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                           <Text style={styles.sessionTitle}>
-                            {formatDate(b.date)} · {b.time}
+                            {formatDate(b.date)} · {formatTimeSlot(b.time)}
                           </Text>
                           {liveRooms.get(b.id)?.teacherPresent && <PulseBadge color="red" label="مباشر الآن" />}
                         </View>

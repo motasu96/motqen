@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useToast } from "@/components/Toast";
 import JoinMeetingButton from "@/components/dashboard/JoinMeetingButton";
@@ -8,6 +8,7 @@ import PulseBadge from "@/components/dashboard/PulseBadge";
 import { useLiveRooms } from "@/lib/supabase/presence";
 import { UpcomingBooking } from "@/lib/supabase/bookings";
 import { IconCalendar, IconCheck } from "@/components/icons";
+import { formatTimeSlot } from "@/lib/timeSlots";
 
 export default function MyUpcomingSessions({
   upcoming,
@@ -21,6 +22,7 @@ export default function MyUpcomingSessions({
   displayName: string;
 }) {
   const { showToast } = useToast();
+  const locale = useLocale();
   const t = useTranslations("Dashboard.student");
   const tc = useTranslations("Dashboard.common");
   const liveRooms = useLiveRooms();
@@ -59,7 +61,7 @@ export default function MyUpcomingSessions({
                 </span>
                 <div>
                   <div className="flex items-center gap-2">
-                    <div className="text-sm font-bold text-ink">{b.date} — {b.time}</div>
+                    <div className="text-sm font-bold text-ink">{b.date} — {formatTimeSlot(b.time, locale)}</div>
                     {liveRooms.get(b.id)?.teacherPresent && <PulseBadge color="red" label={tc("liveNowBadge")} />}
                   </div>
                   <div className="text-xs text-ink-soft">{tc("with")} {b.teacherName}</div>
@@ -69,7 +71,7 @@ export default function MyUpcomingSessions({
                 <JoinMeetingButton room={b.id} displayName={displayName} subject={t("sessionSubject")} label={tc("join")} />
                 <button
                   onClick={() => handleCancel(b.id)}
-                  aria-label={t("cancelSessionAria", { date: b.date, time: b.time })}
+                  aria-label={t("cancelSessionAria", { date: b.date, time: formatTimeSlot(b.time, locale) })}
                   className="text-xs font-bold text-ink-soft transition-colors hover:text-red-500"
                 >
                   {tc("cancel")}

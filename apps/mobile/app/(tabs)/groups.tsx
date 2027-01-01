@@ -9,6 +9,7 @@ import { getProgramBySlug } from "../../lib/programs";
 import { useLiveRooms } from "../../lib/presence";
 import PulseBadge from "../../components/PulseBadge";
 import { fonts, Palette, radius, shadow, useTheme } from "../../lib/theme";
+import { formatTimeSlot } from "../../lib/timeSlots";
 
 const DAY_LABELS = ["السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
 
@@ -160,7 +161,7 @@ export default function GroupsScreen() {
               <View style={styles.metaRow}>
                 <Ionicons name="calendar-outline" size={14} color={colors.inkSoft} />
                 <Text style={styles.meta}>
-                  {DAY_LABELS[g.day_of_week] ?? ""} · {g.session_time}
+                  {DAY_LABELS[g.day_of_week] ?? ""} · {formatTimeSlot(g.session_time)}
                 </Text>
               </View>
               <View style={styles.metaRow}>

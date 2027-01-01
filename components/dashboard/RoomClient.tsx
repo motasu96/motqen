@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import Script from "next/script";
-import { IconX } from "@/components/icons";
+import { IconVideo, IconX } from "@/components/icons";
 import { useRoomPresence } from "@/lib/supabase/presence";
 
 declare global {
@@ -19,11 +19,31 @@ type JitsiMeetAPI = {
   addEventListener: (event: string, handler: () => void) => void;
 };
 
-const JITSI_DOMAIN = "meet.jit.si";
+const PUBLIC_JITSI = "meet.jit.si";
+const JITSI_DOMAIN = process.env.NEXT_PUBLIC_JITSI_DOMAIN || PUBLIC_JITSI;
+
+// The free public server cuts calls that are embedded in another site after a
+// few minutes, but not ones opened as their own page. So while we use it the
+// lesson opens in its own tab; setting NEXT_PUBLIC_JITSI_DOMAIN to a server of
+// our own brings back the embedded room (with the lobby).
+const EMBED_ROOM = JITSI_DOMAIN !== PUBLIC_JITSI;
 
 function sanitizeRoomName(raw: string) {
   const cleaned = raw.replace(/[^a-zA-Z0-9]/g, "");
   return `motqen-${cleaned || "lesson"}`;
+}
+
+function buildRoomUrl(room: string, displayName: string, subject: string, locale: string) {
+  // Jitsi reads string values in the URL hash as quoted literals.
+  const quoted = (v: string) => encodeURIComponent(JSON.stringify(v));
+  const config = [
+    "config.prejoinPageEnabled=true",
+    "config.disableDeepLinking=true",
+    `config.defaultLanguage=${quoted(locale)}`,
+    `config.subject=${quoted(subject)}`,
+    `userInfo.displayName=${quoted(displayName)}`,
+  ].join("&");
+  return `https://${JITSI_DOMAIN}/${sanitizeRoomName(room)}#${config}`;
 }
 
 export default function RoomClient({
@@ -49,7 +69,9 @@ export default function RoomClient({
   const containerRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<JitsiMeetAPI | null>(null);
 
-  useRoomPresence(room, { role, name: displayName });
+  // In the separate-tab mode, "in the room" starts when the tab is opened.
+  const [opened, setOpened] = useState(EMBED_ROOM);
+  useRoomPresence(room, opened ? { role, name: displayName } : null);
 
   // router.back() depends on this tab's history actually having a prior
   // in-app entry (a direct link, refresh, or new-tab open leaves it stuck
@@ -71,6 +93,7 @@ export default function RoomClient({
   }
 
   useEffect(() => {
+    if (!EMBED_ROOM) return;
     let cancelled = false;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -118,12 +141,12 @@ export default function RoomClient({
 
   return (
     <>
-      <Script src={`https://${JITSI_DOMAIN}/external_api.js`} strategy="afterInteractive" />
+      {EMBED_ROOM && <Script src={`https://${JITSI_DOMAIN}/external_api.js`} strategy="afterInteractive" />}
       <div className="flex h-screen flex-col bg-[#2E2418]">
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
           <div className="flex items-center gap-3">
             <span className="rounded-xl bg-[#FBF7EE] px-3 py-1.5 text-sm font-extrabold text-gold-dark">مُتقن</span>
-            {enableLobby && (
+            {EMBED_ROOM && enableLobby && (
               <span className="rounded-pill bg-white/10 px-3 py-1.5 text-xs font-bold text-white/80">
                 {t("protectedRoomBadge")}
               </span>
@@ -137,7 +160,34 @@ export default function RoomClient({
             {t("leaveRoom")}
           </button>
         </div>
-        <div ref={containerRef} className="flex-1" />
+        {EMBED_ROOM ? (
+          <div ref={containerRef} className="flex-1" />
+        ) : (
+          <div className="flex flex-1 items-center justify-center p-5">
+            <div className="card flex w-full max-w-md flex-col items-center gap-4 p-8 text-center">
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gold-light">
+                <IconVideo className="h-8 w-8 text-gold-dark" aria-hidden="true" />
+              </span>
+              <h1 className="text-lg font-extrabold text-ink">{subject}</h1>
+              <p className="text-sm leading-relaxed text-ink-soft">{opened ? t("roomOpenedDesc") : t("roomReadyDesc")}</p>
+              <a
+                href={buildRoomUrl(room, displayName, subject, locale)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setOpened(true)}
+                className={opened ? "btn-outline w-full" : "btn-primary w-full"}
+              >
+                {opened ? t("roomReopen") : t("roomEnter")}
+              </a>
+              {opened && (
+                <button onClick={leave} className="btn-primary w-full">
+                  {t("roomFinished")}
+                </button>
+              )}
+              {role === "teacher" && <p className="text-xs leading-relaxed text-ink-soft">{t("roomTeacherHint")}</p>}
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

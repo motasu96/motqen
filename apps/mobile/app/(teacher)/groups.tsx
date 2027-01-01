@@ -18,6 +18,7 @@ import { isIsoDate, teacherRoomHref, todayIso } from "../../lib/staff/roomLink";
 import PulseBadge from "../../components/PulseBadge";
 import { Button, Card, Chip, ChipRow, Empty, Field, Loading, Muted, Pill, Screen, Segmented } from "../../components/staff/ui";
 import { fonts, Palette, radius, useTheme } from "../../lib/theme";
+import { formatTimeSlot } from "../../lib/timeSlots";
 
 const DAYS = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
 const TIME_SLOTS = ["4:00 م", "5:30 م", "7:00 م", "8:30 م"];
@@ -326,7 +327,7 @@ export default function TeacherGroups() {
                 <Pill label={`${g.enrolledCount} / ${g.capacity}`} />
               </View>
               <Muted>
-                {DAYS[g.day_of_week] ?? ""} · {g.session_time} · السعة: {g.capacity}
+                {DAYS[g.day_of_week] ?? ""} · {formatTimeSlot(g.session_time)} · السعة: {g.capacity}
               </Muted>
               <Muted>المسجلون: {g.enrolledNames.length ? g.enrolledNames.join("، ") : "—"}</Muted>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

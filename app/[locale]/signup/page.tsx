@@ -491,7 +491,7 @@ function SignupFlow() {
                               <div>
                                 <div className="font-extrabold text-ink">{title}</div>
                                 <div className="text-xs text-ink-soft">
-                                  {g.teacherName} · {WEEK_DAYS[g.dayOfWeek]} · {g.sessionTime}
+                                  {g.teacherName} · {WEEK_DAYS[g.dayOfWeek]} · {formatTimeSlot(g.sessionTime, locale)}
                                 </div>
                               </div>
                             </div>
@@ -532,9 +532,13 @@ function SignupFlow() {
                               <div>
                                 <div className="font-extrabold text-ink">{mt.name}</div>
                                 <div className="flex items-center gap-1 text-xs text-ink-soft">
-                                  <IconStar className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-                                  {mt.rating}
-                                  {mt.specialties.length > 0 && <span>· {mt.specialties.join("، ")}</span>}
+                                  {mt.rating !== null && (
+                                    <>
+                                      <IconStar className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                                      {mt.rating} ·
+                                    </>
+                                  )}
+                                  {mt.specialties.length > 0 && <span>{mt.specialties.join("، ")}</span>}
                                 </div>
                               </div>
                             </div>

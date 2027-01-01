@@ -9,6 +9,7 @@ import { useAdminLogout } from "@/lib/supabase/useAdminLogout";
 import { useAdminProfile } from "@/lib/supabase/useAdminProfile";
 import { createClient } from "@/lib/supabase/client";
 import { TeacherRow } from "@/lib/supabase/teachers";
+import { getTeacherRatings, RatingSummary } from "@/lib/supabase/ratings";
 import { approveApplication, listPendingApplications, rejectApplication, TeacherApplication } from "@/lib/supabase/teacherApplications";
 import { useToast } from "@/components/Toast";
 import { IconStar, IconX } from "@/components/icons";
@@ -25,7 +26,6 @@ type EditForm = {
   years_experience: string;
   students_count: string;
   completed_sessions: string;
-  rating: string;
   status: "active" | "suspended";
   avatar_url: string;
 };
@@ -43,7 +43,6 @@ function toEditForm(row: TeacherRow): EditForm {
     years_experience: String(row.years_experience),
     students_count: String(row.students_count),
     completed_sessions: String(row.completed_sessions),
-    rating: String(row.rating),
     status: row.status,
     avatar_url: row.avatar_url ?? "",
   };
@@ -60,6 +59,7 @@ export default function AdminTeachersPage() {
 
   const [applications, setApplications] = useState<TeacherApplication[]>([]);
   const [teachers, setTeachers] = useState<TeacherRow[]>([]);
+  const [ratings, setRatings] = useState<Map<string, RatingSummary>>(new Map());
   const [loading, setLoading] = useState(true);
   const [actingOn, setActingOn] = useState<string | null>(null);
 
@@ -75,6 +75,7 @@ export default function AdminTeachersPage() {
     ]);
     setApplications(apps);
     setTeachers((teacherRows as TeacherRow[]) ?? []);
+    setRatings(await getTeacherRatings(supabase));
     setLoading(false);
   }
 
@@ -143,7 +144,6 @@ export default function AdminTeachersPage() {
           years_experience: editForm.years_experience,
           students_count: editForm.students_count,
           completed_sessions: editForm.completed_sessions,
-          rating: editForm.rating,
           status: editForm.status,
           avatar_url: editForm.avatar_url.trim(),
         }),
@@ -315,8 +315,14 @@ export default function AdminTeachersPage() {
                   <td className="px-6 py-4 text-ink-soft">{teacher.students_count.toLocaleString("en-US")}</td>
                   <td className="px-6 py-4">
                     <span className="flex items-center gap-1 font-bold text-ink">
-                      <IconStar className="h-3.5 w-3.5 text-gold-dark" />
-                      {teacher.rating}
+                      {ratings.has(teacher.id) ? (
+                        <>
+                          <IconStar className="h-3.5 w-3.5 text-gold-dark" />
+                          {ratings.get(teacher.id)?.average}
+                        </>
+                      ) : (
+                        tc("dash")
+                      )}
                     </span>
                   </td>
                   <td className="px-6 py-4">
@@ -433,10 +439,6 @@ export default function AdminTeachersPage() {
                 <div className="flex flex-col gap-2">
                   <label className="text-sm font-bold text-ink">{t("fieldSessions")}</label>
                   <input type="number" dir="ltr" className="input" value={editForm.completed_sessions} onChange={(e) => setEditForm({ ...editForm, completed_sessions: e.target.value })} />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-bold text-ink">{t("fieldRating")}</label>
-                  <input type="number" step="0.1" dir="ltr" className="input" value={editForm.rating} onChange={(e) => setEditForm({ ...editForm, rating: e.target.value })} />
                 </div>
               </div>
 

@@ -159,7 +159,7 @@ export default function TeacherSchedule() {
                 {(byDate.get(date) ?? []).map((b) => (
                   <Row
                     key={b.id}
-                    title={b.time}
+                    title={formatTimeSlot(b.time)}
                     subtitle={b.studentName || "—"}
                     trailing={
                       <View style={{ alignItems: "flex-end", gap: 6 }}>

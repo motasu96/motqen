@@ -68,9 +68,18 @@ export default function TeachersScreen() {
                 {onlineTeacherIds.has(t.id) && isWithinAvailableWindow(t.availableTimes, now) && (
                   <PulseBadge color="emerald" label="متاح الآن" />
                 )}
-                <Stars value={t.stats.rating} color={colors.gold} />
+                {t.stats.rating === null ? (
+                  <Text style={styles.stats}>لا توجد تقييمات بعد</Text>
+                ) : (
+                  <Stars value={t.stats.rating} color={colors.gold} />
+                )}
                 <Text style={styles.stats}>
-                  +{t.stats.students} طالب · +{t.stats.yearsExperience} سنوات خبرة
+                  {[
+                    t.stats.students > 0 ? `${t.stats.students} طالب` : null,
+                    t.stats.yearsExperience > 0 ? `${t.stats.yearsExperience} سنوات خبرة` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </Text>
               </TouchableOpacity>
             </Link>

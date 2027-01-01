@@ -16,6 +16,7 @@ import { teacherRoomHref } from "../../lib/staff/roomLink";
 import LogLessonForm from "../../components/staff/LogLessonForm";
 import PulseBadge from "../../components/PulseBadge";
 import { Button, Card, Empty, Loading, Muted, Pill, Row, Screen, SectionTitle, StatGrid, StatTile } from "../../components/staff/ui";
+import { formatTimeSlot } from "../../lib/timeSlots";
 
 const STATUS_LABEL: Record<TeacherRecentStudent["status"], string> = {
   regular: "منتظم",
@@ -47,7 +48,7 @@ function SessionToLog({
   return (
     <View style={{ gap: 10 }}>
       <Row
-        title={`${booking.date} — ${booking.time}`}
+        title={`${booking.date} — ${formatTimeSlot(booking.time)}`}
         subtitle={`مع ${booking.studentName || "—"}`}
         trailing={
           !open ? (
@@ -170,7 +171,7 @@ export default function TeacherHome() {
               upcoming.map((b) => (
                 <Row
                   key={b.id}
-                  title={`${b.date} — ${b.time}`}
+                  title={`${b.date} — ${formatTimeSlot(b.time)}`}
                   subtitle={`مع ${b.studentName || "—"}`}
                   trailing={
                     <View style={{ alignItems: "flex-end", gap: 6 }}>

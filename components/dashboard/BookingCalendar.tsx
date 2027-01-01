@@ -12,11 +12,9 @@ import { createBooking, getTakenSlots } from "@/lib/supabase/bookings";
 import { getTeacherAvailableTimes, getTeacherWhatsApp } from "@/lib/supabase/teachers";
 import { BookingCredit, canBook, getMyBookingCredit } from "@/lib/supabase/packages";
 import { useUpcomingBookings } from "@/lib/supabase/useUpcomingBookings";
-import { DEFAULT_AVAILABLE_TIMES, formatTimeSlot } from "@/lib/timeSlots";
+import { DEFAULT_AVAILABLE_TIMES, formatTimeSlot, localIsoDate } from "@/lib/timeSlots";
 import { ADMIN_WHATSAPP_NUMBER, whatsappHref } from "@/lib/contact";
 import { IconCalendar, IconCheck, IconClock, IconFamily, IconWhatsApp } from "@/components/icons";
-
-const HOLD_DURATION_MS = 10 * 60 * 1000;
 
 function buildNextDays(count: number, dayLabels: string[]) {
   const days: { iso: string; label: string; dayNum: number }[] = [];
@@ -24,16 +22,9 @@ function buildNextDays(count: number, dayLabels: string[]) {
   for (let i = 0; i < count; i++) {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
-    days.push({ iso: d.toISOString().slice(0, 10), label: dayLabels[d.getDay()], dayNum: d.getDate() });
+    days.push({ iso: localIsoDate(d), label: dayLabels[d.getDay()], dayNum: d.getDate() });
   }
   return days;
-}
-
-function formatCountdown(ms: number) {
-  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
-  const m = Math.floor(totalSeconds / 60);
-  const s = totalSeconds % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
 type BookingType = "trial" | "group";
@@ -67,11 +58,11 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
   const DAY_LABELS = tc.raw("weekDaysShort") as string[];
 
   const days = useMemo(() => buildNextDays(7, DAY_LABELS), [DAY_LABELS]);
-  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayIso = useMemo(() => localIsoDate(new Date()), []);
   const [bookingType, setBookingType] = useState<BookingType>("trial");
   const [selectedDay, setSelectedDay] = useState(days[0].iso);
   const [confirmedFlash, setConfirmedFlash] = useState<string | null>(null);
-  const [pendingSlot, setPendingSlot] = useState<{ day: string; hhmm: string; time: string; expiresAt: number } | null>(
+  const [pendingSlot, setPendingSlot] = useState<{ day: string; hhmm: string } | null>(
     null
   );
   const [now, setNow] = useState(() => Date.now());
@@ -130,34 +121,20 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teacherId]);
 
-  useEffect(() => {
-    if (!pendingSlot) return;
-    const interval = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(interval);
-  }, [pendingSlot]);
-
-  // Keeps "now" fresh even without an active hold, so a today's slot
+  // Keeps "now" fresh so a today's slot
   // that just passed greys itself out without needing a page reload.
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    if (pendingSlot && now >= pendingSlot.expiresAt) {
-      setPendingSlot(null);
-      showToast(t("toastHoldExpired"), "info");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [now, pendingSlot]);
-
   const BOOKING_TYPES: { key: BookingType; label: string }[] = [
     { key: "trial", label: t("bookingTypeTrial") },
     { key: "group", label: t("bookingTypeGroup") },
   ];
 
-  function isSlotTaken(day: string, time: string) {
-    return takenSlots.has(`${day}__${time}`);
+  function isSlotTaken(day: string, hhmm: string) {
+    return takenSlots.has(`${day}__${hhmm}`);
   }
 
   // A slot for today whose time has already passed can't be booked —
@@ -171,12 +148,12 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
 
   const bookable = canBook(credit);
 
-  function handleSelectSlot(hhmm: string, time: string) {
+  function handleSelectSlot(hhmm: string) {
     if (!bookable) {
       showToast(tp("toastNoCredit"), "error");
       return;
     }
-    if (isSlotTaken(selectedDay, time)) {
+    if (isSlotTaken(selectedDay, hhmm)) {
       showToast(t("toastSlotTaken"), "error");
       return;
     }
@@ -184,7 +161,7 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
       showToast(t("toastSlotPast"), "error");
       return;
     }
-    setPendingSlot({ day: selectedDay, hhmm, time, expiresAt: Date.now() + HOLD_DURATION_MS });
+    setPendingSlot({ day: selectedDay, hhmm });
   }
 
   async function handleConfirmHold() {
@@ -199,11 +176,11 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
       studentId,
       teacherId,
       date: pendingSlot.day,
-      time: pendingSlot.time,
+      time: pendingSlot.hhmm,
     });
     setSubmitting(false);
     if (error === "slot_taken") {
-      setTakenSlots((prev) => new Set(prev).add(`${pendingSlot.day}__${pendingSlot.time}`));
+      setTakenSlots((prev) => new Set(prev).add(`${pendingSlot.day}__${pendingSlot.hhmm}`));
       showToast(t("toastSlotTaken"), "error");
       setPendingSlot(null);
       return;
@@ -215,10 +192,10 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
       return;
     }
     if (error || !booking) {
-      showToast(t("toastSlotTaken"), "error");
+      showToast(t("toastBookFailed"), "error");
       return;
     }
-    setTakenSlots((prev) => new Set(prev).add(`${pendingSlot.day}__${pendingSlot.time}`));
+    setTakenSlots((prev) => new Set(prev).add(`${pendingSlot.day}__${pendingSlot.hhmm}`));
     // The booking itself is what makes the teacher's shared number readable (RLS).
     const [, whatsapp, newCredit] = await Promise.all([
       reload(),
@@ -228,10 +205,10 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
     setTeacherWhatsApp(whatsapp);
     // With balances in place the lesson has already been paid for; the
     // "contact us for the price" next step only applies before they exist.
-    if (credit === null && newCredit === null) setLastBooked({ day: pendingSlot.day, time: pendingSlot.time });
+    if (credit === null && newCredit === null) setLastBooked({ day: pendingSlot.day, time: formatTimeSlot(pendingSlot.hhmm, locale) });
     setCredit(newCredit);
-    setConfirmedFlash(pendingSlot.time);
-    showToast(t("toastBooked", { date: pendingSlot.day, time: pendingSlot.time }), "success");
+    setConfirmedFlash(pendingSlot.hhmm);
+    showToast(t("toastBooked", { date: pendingSlot.day, time: formatTimeSlot(pendingSlot.hhmm, locale) }), "success");
     setPendingSlot(null);
     setTimeout(() => setConfirmedFlash(null), 1800);
   }
@@ -373,16 +350,16 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {TIME_SLOTS.map(({ hhmm, label: time }) => {
-              const taken = slotsReady && isSlotTaken(selectedDay, time);
+              const taken = slotsReady && isSlotTaken(selectedDay, hhmm);
               const past = isSlotPast(selectedDay, hhmm);
               const disabled = taken || past || !bookable;
-              const justConfirmed = confirmedFlash === time;
-              const isPending = pendingSlot?.day === selectedDay && pendingSlot?.time === time;
+              const justConfirmed = confirmedFlash === hhmm;
+              const isPending = pendingSlot?.day === selectedDay && pendingSlot?.hhmm === hhmm;
               return (
                 <button
                   key={hhmm}
                   disabled={disabled}
-                  onClick={() => handleSelectSlot(hhmm, time)}
+                  onClick={() => handleSelectSlot(hhmm)}
                   aria-label={
                     taken
                       ? t("bookingSlotTakenAria", { time })
@@ -412,17 +389,9 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
 
           {pendingSlot && (
             <div className="animate-fade-up flex flex-col gap-3 rounded-2xl border border-gold bg-gold-light p-5">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h4 className="text-sm font-extrabold text-ink">{t("pendingHoldTitle")}</h4>
-                  <p className="text-sm text-ink">{pendingSlot.day} — {pendingSlot.time}</p>
-                </div>
-                <div className="text-end">
-                  <p className="text-[11px] text-ink-soft">{t("pendingHoldExpiresIn")}</p>
-                  <p dir="ltr" className="text-lg font-extrabold text-gold-dark">
-                    {formatCountdown(pendingSlot.expiresAt - now)}
-                  </p>
-                </div>
+              <div>
+                <h4 className="text-sm font-extrabold text-ink">{t("pendingHoldTitle")}</h4>
+                <p className="text-sm text-ink">{pendingSlot.day} — {formatTimeSlot(pendingSlot.hhmm, locale)}</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <button onClick={handleConfirmHold} disabled={submitting} className="btn-primary disabled:opacity-70">
@@ -483,7 +452,7 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
                   </span>
                   <div>
                     <div className="flex items-center gap-2">
-                      <div className="text-sm font-bold text-ink">{b.date} — {b.time}</div>
+                      <div className="text-sm font-bold text-ink">{b.date} — {formatTimeSlot(b.time, locale)}</div>
                       {liveRooms.get(b.id)?.teacherPresent && <PulseBadge color="red" label={tc("liveNowBadge")} />}
                     </div>
                     <div className="text-xs text-ink-soft">{tc("with")} {b.teacherName}</div>
@@ -493,7 +462,7 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
                   <JoinMeetingButton room={b.id} displayName={studentName || tc("studentName")} subject={t("sessionSubject")} label={tc("join")} />
                   <button
                     onClick={() => handleCancel(b.id)}
-                    aria-label={t("cancelSessionAria", { date: b.date, time: b.time })}
+                    aria-label={t("cancelSessionAria", { date: b.date, time: formatTimeSlot(b.time, locale) })}
                     className="text-xs font-bold text-ink-soft transition-colors hover:text-red-500"
                   >
                     {tc("cancel")}

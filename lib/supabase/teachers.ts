@@ -1,5 +1,6 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { Teacher } from "@/data/teachers";
+import { getTeacherRatings, RatingSummary } from "./ratings";
 
 // Row shape of public.teachers, mapped into the same `Teacher` type the UI
 // already renders (TeacherProfileTabs, Rating, localize()) so those
@@ -20,12 +21,11 @@ export type TeacherRow = {
   years_experience: number;
   students_count: number;
   completed_sessions: number;
-  rating: number;
   status: "active" | "suspended";
   available_times: string[] | null;
 };
 
-export function mapTeacherRow(row: TeacherRow): Teacher {
+export function mapTeacherRow(row: TeacherRow, rating?: RatingSummary): Teacher {
   return {
     id: row.id,
     slug: row.slug,
@@ -39,7 +39,8 @@ export function mapTeacherRow(row: TeacherRow): Teacher {
       students: row.students_count,
       yearsExperience: row.years_experience,
       completedSessions: row.completed_sessions,
-      rating: row.rating,
+      rating: rating?.average ?? null,
+      reviewsCount: rating?.count ?? 0,
     },
     specialties: row.specialties ?? [],
     en: {
@@ -52,13 +53,18 @@ export function mapTeacherRow(row: TeacherRow): Teacher {
 }
 
 export async function getActiveTeachers(supabase: SupabaseClient): Promise<Teacher[]> {
-  const { data } = await supabase.from("teachers").select("*").eq("status", "active").order("created_at");
-  return (data ?? []).map((row) => mapTeacherRow(row as TeacherRow));
+  const [{ data }, ratings] = await Promise.all([
+    supabase.from("teachers").select("*").eq("status", "active").order("created_at"),
+    getTeacherRatings(supabase),
+  ]);
+  return (data ?? []).map((row) => mapTeacherRow(row as TeacherRow, ratings.get(row.id as string)));
 }
 
 export async function getTeacherBySlugFromDb(supabase: SupabaseClient, slug: string): Promise<Teacher | null> {
   const { data } = await supabase.from("teachers").select("*").eq("slug", slug).eq("status", "active").single();
-  return data ? mapTeacherRow(data as TeacherRow) : null;
+  if (!data) return null;
+  const ratings = await getTeacherRatings(supabase, [data.id as string]);
+  return mapTeacherRow(data as TeacherRow, ratings.get(data.id as string));
 }
 
 // Lightweight lookup used by the booking widget, which only needs the

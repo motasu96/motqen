@@ -1,4 +1,5 @@
 import { SupabaseClient } from "@supabase/supabase-js";
+import { getTeacherRatings } from "./ratings";
 
 // Maps a program to the specialty label(s) a teacher must have to teach it
 // — the same free-text labels used on the "join as teacher" application
@@ -61,7 +62,7 @@ export type MatchedTeacher = {
   slug: string;
   name: string;
   avatarUrl: string | null;
-  rating: number;
+  rating: number | null;
   availableDays: number[];
   availableTimes: string[];
   specialties: string[];
@@ -81,7 +82,7 @@ export async function findMatchingTeachers(
 
   const { data } = await supabase
     .from("teachers")
-    .select("id, slug, name, avatar_url, rating, available_days, available_times, specialties, gender")
+    .select("id, slug, name, avatar_url, available_days, available_times, specialties, gender")
     .eq("status", "active")
     .overlaps("specialties", specialties);
 
@@ -90,7 +91,6 @@ export async function findMatchingTeachers(
     slug: string;
     name: string;
     avatar_url: string | null;
-    rating: number;
     available_days: number[] | null;
     available_times: string[] | null;
     specialties: string[] | null;
@@ -99,12 +99,14 @@ export async function findMatchingTeachers(
   let rows = (data ?? []) as Row[];
   if (params.programSlug === "barnamej-nisaa") rows = rows.filter((r) => r.gender === "female");
 
+  const ratings = await getTeacherRatings(supabase, rows.map((r) => r.id));
+
   return rows.map((r) => ({
     id: r.id,
     slug: r.slug,
     name: r.name,
     avatarUrl: r.avatar_url,
-    rating: r.rating,
+    rating: ratings.get(r.id)?.average ?? null,
     availableDays: r.available_days ?? [],
     availableTimes: r.available_times ?? [],
     specialties: r.specialties ?? [],

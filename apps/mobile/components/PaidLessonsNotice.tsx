@@ -5,6 +5,7 @@ import { UpcomingBooking } from "../lib/studentProfile";
 import { getTeacherWhatsApps } from "../lib/teachers";
 import { ADMIN_WHATSAPP_NUMBER, openWhatsApp } from "../lib/contact";
 import { fonts, Palette, radius, shadow, useTheme } from "../lib/theme";
+import { formatTimeSlot } from "../lib/timeSlots";
 
 function describeCount(count: number) {
   if (count === 1) return "لديك حصة فردية قادمة";
@@ -50,7 +51,7 @@ export default function PaidLessonsNotice({
   if (upcoming.length === 0) return null;
 
   const greeting = studentName ? `السلام عليكم، أنا ${studentName}.` : "السلام عليكم.";
-  const bookingsList = upcoming.map((b) => `مع ${b.teacherName} يوم ${b.date} الساعة ${b.time}`).join("؛ ");
+  const bookingsList = upcoming.map((b) => `مع ${b.teacherName} يوم ${b.date} الساعة ${formatTimeSlot(b.time)}`).join("؛ ");
 
   return (
     <View style={styles.card}>

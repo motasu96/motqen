@@ -1,6 +1,14 @@
 // Mirrors sanitizeRoomName() in the web app's RoomClient.tsx so a group's
 // UUID always maps to the exact same Jitsi room on both platforms.
-export const JITSI_DOMAIN = "meet.jit.si";
+const PUBLIC_JITSI = "meet.jit.si";
+export const JITSI_DOMAIN = process.env.EXPO_PUBLIC_JITSI_DOMAIN || PUBLIC_JITSI;
+
+// The free public server cuts embedded calls after a few minutes and makes
+// whoever starts the lesson sign in, which Google refuses inside an app's web
+// view. So while we use it teachers open the lesson in the phone's browser.
+// With a server of our own (EXPO_PUBLIC_JITSI_DOMAIN) they get the in-app room
+// and its lobby back. Students always join by the plain room page.
+export const TEACHER_ROOM_IN_APP = JITSI_DOMAIN !== PUBLIC_JITSI;
 
 export function sanitizeRoomName(raw: string) {
   const cleaned = raw.replace(/[^a-zA-Z0-9]/g, "");

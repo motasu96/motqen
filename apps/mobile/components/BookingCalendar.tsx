@@ -7,12 +7,11 @@ import { cancelBooking, getMyStudentProfile, listUpcomingBookings, UpcomingBooki
 import { createBooking, getTakenSlots } from "../lib/bookings";
 import { getTeacherAvailableTimes, getTeacherWhatsApp } from "../lib/teachers";
 import { ADMIN_WHATSAPP_NUMBER, openWhatsApp } from "../lib/contact";
-import { DEFAULT_AVAILABLE_TIMES, formatTimeSlot } from "../lib/timeSlots";
+import { DEFAULT_AVAILABLE_TIMES, formatTimeSlot, localIsoDate } from "../lib/timeSlots";
 import { useLiveRooms } from "../lib/presence";
 import PulseBadge from "./PulseBadge";
 import { fonts, Palette, radius, shadow, useTheme } from "../lib/theme";
 
-const HOLD_DURATION_MS = 10 * 60 * 1000;
 const DAY_LABELS = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
 
 function buildNextDays(count: number) {
@@ -21,20 +20,13 @@ function buildNextDays(count: number) {
   for (let i = 0; i < count; i++) {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
-    days.push({ iso: d.toISOString().slice(0, 10), label: DAY_LABELS[d.getDay()], dayNum: d.getDate() });
+    days.push({ iso: localIsoDate(d), label: DAY_LABELS[d.getDay()], dayNum: d.getDate() });
   }
   return days;
 }
 
-function formatCountdown(ms: number) {
-  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
-  const m = Math.floor(totalSeconds / 60);
-  const s = totalSeconds % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
-
 type BookingType = "trial" | "group";
-type PendingSlot = { day: string; hhmm: string; time: string; expiresAt: number };
+type PendingSlot = { day: string; hhmm: string };
 
 const WHATSAPP_GREEN = "#25D366";
 
@@ -46,7 +38,7 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
   const studentId = session?.user?.id;
 
   const days = useMemo(() => buildNextDays(7), []);
-  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayIso = useMemo(() => localIsoDate(new Date()), []);
 
   const [bookingType, setBookingType] = useState<BookingType>("trial");
   const [selectedDay, setSelectedDay] = useState(days[0].iso);
@@ -112,28 +104,15 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
     }, [loadUpcoming])
   );
 
-  useEffect(() => {
-    if (!pendingSlot) return;
-    const interval = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(interval);
-  }, [pendingSlot]);
-
-  // Keeps "now" fresh even without an active hold, so a today's slot that
+  // Keeps "now" fresh so a today's slot that
   // just passed greys itself out without needing to leave and re-enter.
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    if (pendingSlot && now >= pendingSlot.expiresAt) {
-      setPendingSlot(null);
-      Alert.alert("انتهت مهلة الحجز", "انتهت مهلة حجز هذا الموعد، اختر موعدًا من جديد.");
-    }
-  }, [now, pendingSlot]);
-
-  function isSlotTaken(day: string, time: string) {
-    return takenSlots.has(`${day}__${time}`);
+  function isSlotTaken(day: string, hhmm: string) {
+    return takenSlots.has(`${day}__${hhmm}`);
   }
 
   // A slot for today whose time has already passed can't be booked.
@@ -144,8 +123,8 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
     return h * 60 + m <= nowDate.getHours() * 60 + nowDate.getMinutes();
   }
 
-  function handleSelectSlot(hhmm: string, time: string) {
-    if (isSlotTaken(selectedDay, time)) {
+  function handleSelectSlot(hhmm: string) {
+    if (isSlotTaken(selectedDay, hhmm)) {
       Alert.alert("هذا الموعد محجوز", "الرجاء اختيار موعد آخر.");
       return;
     }
@@ -153,7 +132,7 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
       Alert.alert("انتهى هذا الموعد", "الرجاء اختيار موعد لاحق.");
       return;
     }
-    setPendingSlot({ day: selectedDay, hhmm, time, expiresAt: Date.now() + HOLD_DURATION_MS });
+    setPendingSlot({ day: selectedDay, hhmm });
   }
 
   async function handleConfirmHold() {
@@ -168,11 +147,11 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
       studentId,
       teacherId,
       date: pendingSlot.day,
-      time: pendingSlot.time,
+      time: pendingSlot.hhmm,
     });
     setSubmitting(false);
     if (error === "slot_taken") {
-      setTakenSlots((prev) => new Set(prev).add(`${pendingSlot.day}__${pendingSlot.time}`));
+      setTakenSlots((prev) => new Set(prev).add(`${pendingSlot.day}__${pendingSlot.hhmm}`));
       Alert.alert("هذا الموعد محجوز", "حجز أحدهم هذا الموعد للتو، اختر موعدًا آخر.");
       setPendingSlot(null);
       return;
@@ -181,12 +160,12 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
       Alert.alert("تعذّر الحجز", "حاول مرة أخرى.");
       return;
     }
-    setTakenSlots((prev) => new Set(prev).add(`${pendingSlot.day}__${pendingSlot.time}`));
+    setTakenSlots((prev) => new Set(prev).add(`${pendingSlot.day}__${pendingSlot.hhmm}`));
     // The booking itself is what makes the teacher's shared number readable (RLS).
     const [, whatsapp] = await Promise.all([loadUpcoming(), getTeacherWhatsApp(teacherId)]);
     setTeacherWhatsApp(whatsapp);
-    setLastBooked({ day: pendingSlot.day, time: pendingSlot.time });
-    setConfirmedFlash(pendingSlot.time);
+    setLastBooked({ day: pendingSlot.day, time: formatTimeSlot(pendingSlot.hhmm) });
+    setConfirmedFlash(pendingSlot.hhmm);
     setPendingSlot(null);
     setTimeout(() => setConfirmedFlash(null), 1800);
   }
@@ -296,7 +275,7 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
             </View>
           </View>
 
-          <Text style={styles.note}>اختر يومًا ثم وقتًا متاحًا لدى المعلم، وسيُحجز لك المكان لمدة 10 دقائق لتأكيد الحجز.</Text>
+          <Text style={styles.note}>اختر يومًا ثم وقتًا متاحًا لدى المعلم، ثم أكّد الحجز.</Text>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.daysRow}>
             {days.map((d) => (
@@ -313,16 +292,16 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
 
           <View style={styles.slotsGrid}>
             {TIME_SLOTS.map(({ hhmm, label: time }) => {
-              const taken = slotsReady && isSlotTaken(selectedDay, time);
+              const taken = slotsReady && isSlotTaken(selectedDay, hhmm);
               const past = isSlotPast(selectedDay, hhmm);
               const disabled = taken || past;
-              const justConfirmed = confirmedFlash === time;
-              const isPending = pendingSlot?.day === selectedDay && pendingSlot?.time === time;
+              const justConfirmed = confirmedFlash === hhmm;
+              const isPending = pendingSlot?.day === selectedDay && pendingSlot?.hhmm === hhmm;
               return (
                 <TouchableOpacity
                   key={hhmm}
                   disabled={disabled}
-                  onPress={() => handleSelectSlot(hhmm, time)}
+                  onPress={() => handleSelectSlot(hhmm)}
                   style={[
                     styles.slot,
                     disabled && styles.slotDisabled,
@@ -353,14 +332,10 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
             <View style={styles.holdBox}>
               <View style={styles.holdHeaderRow}>
                 <View>
-                  <Text style={styles.holdTitle}>تأكيد الحجز المؤقت</Text>
+                  <Text style={styles.holdTitle}>الموعد المختار</Text>
                   <Text style={styles.holdSubtitle}>
-                    {pendingSlot.day} — {pendingSlot.time}
+                    {pendingSlot.day} — {formatTimeSlot(pendingSlot.hhmm)}
                   </Text>
-                </View>
-                <View style={{ alignItems: "flex-end" }}>
-                  <Text style={styles.holdTimerLabel}>ينتهي خلال</Text>
-                  <Text style={styles.holdTimer}>{formatCountdown(pendingSlot.expiresAt - now)}</Text>
                 </View>
               </View>
               <View style={styles.holdActionsRow}>
@@ -416,7 +391,7 @@ export default function BookingCalendar({ teacherId, teacherName }: { teacherId:
                 <View style={styles.rowText}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <Text style={styles.upcomingDate}>
-                      {b.date} — {b.time}
+                      {b.date} — {formatTimeSlot(b.time)}
                     </Text>
                     {liveRooms.get(b.id)?.teacherPresent && <PulseBadge color="red" label="مباشر الآن" />}
                   </View>
@@ -487,8 +462,6 @@ function getStyles(colors: Palette) {
     holdHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
     holdTitle: { fontFamily: fonts.extraBold, fontSize: 13, color: colors.ink, textAlign: "right" },
     holdSubtitle: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink, marginTop: 2 },
-    holdTimerLabel: { fontFamily: fonts.regular, fontSize: 10, color: colors.inkSoft },
-    holdTimer: { fontFamily: fonts.extraBold, fontSize: 18, color: colors.goldDark },
     holdActionsRow: { flexDirection: "row", alignItems: "center", gap: 16 },
     confirmButton: { backgroundColor: colors.gold, borderRadius: radius.sm, paddingHorizontal: 20, paddingVertical: 10, minWidth: 110, alignItems: "center" },
     confirmButtonText: { color: "#fff", fontFamily: fonts.extraBold, fontSize: 13 },

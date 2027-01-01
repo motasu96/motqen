@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, TouchableOpacity, Text, View } from "react-native";
+import { Alert, Linking, StyleSheet, TouchableOpacity, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { WebView } from "react-native-webview";
 import { useAuth } from "../../lib/auth";
 import { supabase } from "../../lib/supabase";
-import { buildJitsiUrl, buildTeacherRoomHtml, JITSI_DOMAIN } from "../../lib/jitsi";
+import { buildJitsiUrl, buildTeacherRoomHtml, JITSI_DOMAIN, TEACHER_ROOM_IN_APP } from "../../lib/jitsi";
 import { useRoomPresence } from "../../lib/presence";
 import { fonts } from "../../lib/theme";
 
@@ -47,7 +47,19 @@ export default function RoomScreen() {
 
   const url = buildJitsiUrl(room, displayName);
 
-  useRoomPresence(room ?? null, room ? { role: asTeacher ? "teacher" : "student", name: displayName } : null);
+  const inBrowser = asTeacher && !TEACHER_ROOM_IN_APP;
+  const [opened, setOpened] = useState(false);
+
+  async function openInBrowser() {
+    try {
+      await Linking.openURL(url);
+      setOpened(true);
+    } catch {
+      Alert.alert("تعذّر فتح الحصة", "تأكد من وجود متصفح على هاتفك وحاول مرة أخرى.");
+    }
+  }
+
+  useRoomPresence(room ?? null, room && (!inBrowser || opened) ? { role: asTeacher ? "teacher" : "student", name: displayName } : null);
 
   function leave() {
     if (asTeacher && log === "1" && room) {
@@ -69,7 +81,25 @@ export default function RoomScreen() {
             <Text style={styles.leaveButtonText}>مغادرة</Text>
           </TouchableOpacity>
         </View>
-        {asTeacher && !nameReady ? null : (
+        {asTeacher && !nameReady ? null : inBrowser ? (
+          <View style={styles.browserBox}>
+            <Ionicons name="videocam" size={42} color="#E8C98A" />
+            <Text style={styles.browserTitle}>{subjectParam || "حصة متقن"}</Text>
+            <Text style={styles.browserText}>
+              {opened
+                ? "الحصة مفتوحة في المتصفح. عُد إلى هنا عند انتهائها."
+                : "تُفتح الحصة في متصفح الهاتف. قد يُطلب منك تسجيل الدخول بحساب Google مرة واحدة لبدئها."}
+            </Text>
+            <TouchableOpacity style={styles.browserButton} onPress={openInBrowser} activeOpacity={0.85}>
+              <Text style={styles.leaveButtonText}>{opened ? "فتح الحصة مرة أخرى" : "ابدأ الحصة"}</Text>
+            </TouchableOpacity>
+            {opened ? (
+              <TouchableOpacity style={styles.leaveButton} onPress={leave} activeOpacity={0.85}>
+                <Text style={styles.leaveButtonText}>انتهت الحصة</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : (
         <WebView
           source={
             asTeacher
@@ -118,4 +148,8 @@ const styles = StyleSheet.create({
   },
   leaveButtonText: { color: "#fff", fontFamily: fonts.bold, fontSize: 13 },
   webview: { flex: 1 },
+  browserBox: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, padding: 28 },
+  browserTitle: { color: "#fff", fontFamily: fonts.extraBold, fontSize: 18, textAlign: "center" },
+  browserText: { color: "rgba(255,255,255,0.8)", fontFamily: fonts.regular, fontSize: 14, lineHeight: 22, textAlign: "center" },
+  browserButton: { backgroundColor: "#A97F32", borderRadius: 999, paddingHorizontal: 32, paddingVertical: 13 },
 });

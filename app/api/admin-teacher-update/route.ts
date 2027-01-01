@@ -17,7 +17,6 @@ type Payload = {
   years_experience?: unknown;
   students_count?: unknown;
   completed_sessions?: unknown;
-  rating?: unknown;
   status?: unknown;
   avatar_url?: unknown;
 };
@@ -45,7 +44,6 @@ function buildUpdate(payload: Payload): Record<string, unknown> {
   if (payload.years_experience !== undefined) update.years_experience = Number(payload.years_experience) || 0;
   if (payload.students_count !== undefined) update.students_count = Number(payload.students_count) || 0;
   if (payload.completed_sessions !== undefined) update.completed_sessions = Number(payload.completed_sessions) || 0;
-  if (payload.rating !== undefined) update.rating = Number(payload.rating) || 0;
   if (payload.status !== undefined) update.status = payload.status === "suspended" ? "suspended" : "active";
   if (payload.avatar_url !== undefined) update.avatar_url = str(payload.avatar_url);
   return update;

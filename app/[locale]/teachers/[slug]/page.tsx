@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Teacher } from "@/data/teachers";
-import { Breadcrumb, Rating } from "@/components/ui";
+import { Breadcrumb } from "@/components/ui";
+import { TeacherRating, TeacherStatTiles } from "@/components/TeacherStats";
 import TeacherProfileTabs from "@/components/TeacherProfileTabs";
 import { localize } from "@/lib/localize";
 import { useLocale, useTranslations } from "next-intl";
@@ -77,27 +78,10 @@ function TeacherProfileContent({ teacher }: { teacher: Teacher }) {
             <h1 className="text-xl font-extrabold text-ink">{te.name}</h1>
             <p className="mt-1 text-sm text-ink-soft">{te.title}</p>
           </div>
-          <Rating value={teacher.stats.rating} />
+          <TeacherRating stats={teacher.stats} />
           <BookSessionButton teacherSlug={teacher.slug} label={t("bookSession")} />
 
-          <div className="grid w-full grid-cols-2 gap-4 border-t border-line pt-5 text-center">
-            <div>
-              <div className="text-lg font-extrabold text-gold-dark">+{teacher.stats.students}</div>
-              <div className="text-xs text-ink-soft">{t("statStudents")}</div>
-            </div>
-            <div>
-              <div className="text-lg font-extrabold text-gold-dark">+{teacher.stats.yearsExperience}</div>
-              <div className="text-xs text-ink-soft">{t("statYears")}</div>
-            </div>
-            <div>
-              <div className="text-lg font-extrabold text-gold-dark">+{teacher.stats.completedSessions}</div>
-              <div className="text-xs text-ink-soft">{t("statSessions")}</div>
-            </div>
-            <div>
-              <div className="text-lg font-extrabold text-gold-dark">{teacher.stats.rating}</div>
-              <div className="text-xs text-ink-soft">{t("statRating")}</div>
-            </div>
-          </div>
+          <TeacherStatTiles stats={teacher.stats} />
         </aside>
 
         <TeacherProfileTabs teacher={teacher} />

@@ -15,6 +15,7 @@ import JoinMeetingButton from "@/components/dashboard/JoinMeetingButton";
 import PulseBadge from "@/components/dashboard/PulseBadge";
 import { useLiveRooms } from "@/lib/supabase/presence";
 import { IconClock } from "@/components/icons";
+import { formatTimeSlot } from "@/lib/timeSlots";
 
 type HistoryItem = {
   id: string;
@@ -115,7 +116,7 @@ export default function StudentLessonsPage() {
                         <div className="text-sm font-extrabold text-ink">{b.date}</div>
                         {liveRooms.get(b.id)?.teacherPresent && <PulseBadge color="red" label={tc("liveNowBadge")} />}
                       </div>
-                      <div className="text-xs text-ink-soft">{tc("at")} {b.time} · {tc("with")} {b.teacherName}</div>
+                      <div className="text-xs text-ink-soft">{tc("at")} {formatTimeSlot(b.time, locale)} · {tc("with")} {b.teacherName}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
