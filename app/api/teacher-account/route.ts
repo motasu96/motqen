@@ -4,6 +4,7 @@ import { buildTeacherApprovedEmail } from "@/lib/emails/teacherApprovedEmail";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/supabase/requireAdmin";
 import { createAccountSetupLink } from "@/lib/supabase/accountSetup";
+import { getOrCreateTeacherLogin } from "@/lib/supabase/teacherLogin";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,31 +44,22 @@ export async function POST(req: NextRequest) {
 
   const supabase = createAdminClient();
 
-  const { data: created, error: createError } = await supabase.auth.admin.createUser({
-    email,
-    email_confirm: true,
-    password: crypto.randomUUID(),
-    // app_metadata can only be set server-side; the signup trigger trusts it
-    // for the role (migration 0032). user_metadata keeps role only so the
-    // pre-0032 trigger still works until that migration is applied.
-    app_metadata: { role: "teacher" },
-    user_metadata: { role: "teacher", full_name: name, phone },
-  });
-
-  if (createError || !created.user) {
-    return NextResponse.json({ error: createError?.message ?? "Failed to create account" }, { status: 502 });
+  const login = await getOrCreateTeacherLogin(supabase, { email, name, phone });
+  if ("error" in login) {
+    return NextResponse.json({ error: login.error, reason: login.reason }, { status: login.reason === "email_in_use" ? 409 : 502 });
   }
 
-  const { error: linkError } = await supabase.from("teachers").update({ profile_id: created.user.id }).eq("id", teacherRowId);
+  const { error: linkError } = await supabase.from("teachers").update({ profile_id: login.id }).eq("id", teacherRowId);
   if (linkError) {
     return NextResponse.json({ error: linkError.message }, { status: 502 });
   }
 
-  const setupLink = await createAccountSetupLink(supabase, created.user.id, SITE_URL);
+  const setupLink = await createAccountSetupLink(supabase, login.id, SITE_URL);
   if ("error" in setupLink) {
     return NextResponse.json({ error: setupLink.error }, { status: 502 });
   }
 
+  let emailSent = false;
   const apiKey = process.env.RESEND_API_KEY;
   if (apiKey) {
     const resend = new Resend(apiKey);
@@ -77,11 +69,12 @@ export async function POST(req: NextRequest) {
       setupLink: setupLink.link,
     });
     try {
-      await resend.emails.send({ from: "متقن | Motqen <info@motqen.site>", to: email, subject, html });
+      const { error } = await resend.emails.send({ from: "متقن | Motqen <info@motqen.site>", to: email, subject, html });
+      emailSent = !error;
     } catch {
       // Account creation already succeeded; the admin can resend manually if needed.
     }
   }
 
-  return NextResponse.json({ ok: true, userId: created.user.id });
+  return NextResponse.json({ ok: true, userId: login.id, emailSent });
 }

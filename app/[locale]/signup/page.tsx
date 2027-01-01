@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -15,11 +15,17 @@ import { createClient } from "@/lib/supabase/client";
 import { findMatchingGroups, findMatchingTeachers, MatchedGroup, MatchedTeacher } from "@/lib/supabase/teacherMatching";
 import { formatTimeSlot } from "@/lib/timeSlots";
 import { isSignupClosed } from "@/lib/features";
+import { fullPhoneNumber, toLatinDigits } from "@/lib/phone";
 
 type StudentType = "male" | "female";
 type StepKind = "type" | "info" | "teacher" | "confirm";
-type SelectedMatch = { kind: "group"; id: string; label: string } | { kind: "teacher"; id: string; label: string } | null;
+type SelectedMatch = { kind: "group"; id: string; label: string } | { kind: "teacher"; id: string; slug: string; label: string } | null;
+// Children's programs are for up to this age...
 const CHILD_MAX_AGE = 12;
+// ...but anyone younger than this is signed up by a guardian.
+const ADULT_AGE = 18;
+const MIN_AGE = 4;
+const MAX_AGE = 90;
 
 function SignupFlow() {
   const router = useRouter();
@@ -48,6 +54,7 @@ function SignupFlow() {
   const [selectedDays, setSelectedDays] = useState<number[]>([]);
   const [selectedTime, setSelectedTime] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
+  const [guardianAgreed, setGuardianAgreed] = useState(false);
 
   const [matchedGroups, setMatchedGroups] = useState<MatchedGroup[]>([]);
   const [matchedTeachers, setMatchedTeachers] = useState<MatchedTeacher[]>([]);
@@ -56,8 +63,9 @@ function SignupFlow() {
 
   const selectedCountry = getCountryByIso(countryIso) ?? COUNTRIES[0];
   const selectedPhoneCountry = getCountryByIso(phoneCountryIso) ?? COUNTRIES[0];
-  const fullPhone = form.phone.trim() ? `${selectedPhoneCountry.dialCode}${form.phone.trim().replace(/^0+/, "")}` : "";
+  const fullPhone = fullPhoneNumber(selectedPhoneCountry.dialCode, form.phone);
   const ageGroup: "child" | "adult" | null = age === null ? null : age <= CHILD_MAX_AGE ? "child" : "adult";
+  const needsGuardian = age !== null && age < ADULT_AGE;
 
   // Residence country picks the phone dial code by default; once the
   // student changes the dial code on its own, it stops following.
@@ -136,9 +144,10 @@ function SignupFlow() {
   function validateStep(): string | null {
     if (stepKind === "type" && !studentType) return t("errorStudentType");
     if (stepKind === "type" && signupClosed) return t("femaleClosed");
-    if (stepKind === "type" && studentType && !age) return t("errorAge");
+    if (stepKind === "type" && (age === null || age < MIN_AGE || age > MAX_AGE)) return t("errorAge");
     if (stepKind === "info") {
       if (!form.name.trim() || !form.phone.trim()) return t("errorNamePhone");
+      if (!fullPhone) return t("errorPhone");
       if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return t("errorEmail");
       if (form.password.trim().length < 6) return t("errorPassword");
       if (form.password.trim() !== form.confirmPassword.trim()) return t("errorPasswordMatch");
@@ -150,90 +159,120 @@ function SignupFlow() {
     return null;
   }
 
+  function goTo(target: number) {
+    setStep(target);
+    window.scrollTo({ top: 0 });
+  }
   function next() {
     const error = validateStep();
     if (error) {
       showToast(error, "error");
       return;
     }
-    if (step < steps.length - 1) setStep((s) => s + 1);
+    if (step < steps.length - 1) goTo(step + 1);
   }
   function back() {
-    if (step > 0) setStep((s) => s - 1);
+    if (step > 0) goTo(step - 1);
   }
 
   async function confirm() {
+    if (needsGuardian && !guardianAgreed) {
+      showToast(t("errorGuardian"), "error");
+      return;
+    }
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
+      showToast(t("errorSignup"), "error");
+      return;
+    }
     setSubmitting(true);
-    try {
-      localStorage.setItem(
-        "motqen_booking",
-        JSON.stringify({
-          studentType,
-          age,
-          ageGroup,
-          programSlug,
-          form: { ...form, phone: fullPhone },
-          country: countryIso,
-          selectedDays,
-          selectedTime,
-          confirmedAt: new Date().toISOString(),
-        })
-      );
-    } catch {}
 
-    if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
-      const supabase = createClient();
-      const { data, error } = await supabase.auth.signUp({
+    let result;
+    try {
+      result = await createClient().auth.signUp({
         email: form.email.trim(),
         password: form.password.trim(),
         options: {
           data: { role: "student", full_name: form.name.trim(), phone: fullPhone, country: selectedCountry.iso, city: form.city.trim() },
         },
       });
-      if (error) {
-        setSubmitting(false);
-        showToast(t("accountError", { error: error.message }), "error");
-        return;
-      }
-      if (data.user) {
-        fetch("/api/student-registration", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            userId: data.user.id,
-            gender: studentType,
-            age,
-            programSlug,
-            preferredDays: selectedDays,
-            preferredTime: selectedTime,
-            country: selectedCountry.iso,
-            city: form.city.trim(),
-            email: form.email.trim(),
-            groupId: selectedMatch?.kind === "group" ? selectedMatch.id : null,
-            preferredTeacherId: selectedMatch?.kind === "teacher" ? selectedMatch.id : null,
-          }),
-        }).catch(() => {});
-        // The server mails the address stored on the new account, not one we send.
-        fetch("/api/welcome-email", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId: data.user.id, locale }),
-        }).catch(() => {});
-      }
+    } catch {
       setSubmitting(false);
-      if (!data.session) {
-        showToast(t("confirmEmailNotice"), "success");
-        router.push("/login");
-        return;
-      }
-      showToast(t("toastSuccess"), "success");
-      router.push("/onboarding");
+      showToast(t("errorSignup"), "error");
+      return;
+    }
+    const { data, error } = result;
+    const user = data.user;
+
+    // With email confirmation on, an address that already has an account
+    // comes back as a user with no identities instead of an error.
+    if (error || !user || user.identities?.length === 0) {
+      setSubmitting(false);
+      const message = error?.message ?? "";
+      if (!error || /registered|already/i.test(message)) showToast(t("errorEmailTaken"), "error");
+      else if (/rate|too many|seconds/i.test(message)) showToast(t("errorTooMany"), "error");
+      else if (/password/i.test(message)) showToast(t("errorWeakPassword"), "error");
+      else showToast(t("errorSignup"), "error");
       return;
     }
 
-    showToast(t("toastSuccess"), "success");
-    setTimeout(() => router.push("/onboarding"), 700);
+    const registration = JSON.stringify({
+      userId: user.id,
+      gender: studentType,
+      age,
+      programSlug,
+      preferredDays: selectedDays,
+      preferredTime: selectedTime,
+      country: selectedCountry.iso,
+      city: form.city.trim(),
+      email: form.email.trim(),
+      groupId: selectedMatch?.kind === "group" ? selectedMatch.id : null,
+      preferredTeacherId: selectedMatch?.kind === "teacher" ? selectedMatch.id : null,
+    });
+    let saved: { groupJoined?: boolean } | null = null;
+    for (let attempt = 0; attempt < 2 && !saved; attempt++) {
+      try {
+        const res = await fetch("/api/student-registration", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: registration,
+        });
+        if (res.ok) saved = await res.json();
+      } catch {}
+    }
+
+    // The server mails the address stored on the new account, not one we send.
+    fetch("/api/welcome-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: user.id, locale }),
+      keepalive: true,
+    }).catch(() => {});
+
+    setSubmitting(false);
+    const groupMissed = selectedMatch?.kind === "group" && saved?.groupJoined === false;
+    if (!saved) showToast(t("detailsNotSaved"), "error");
+    else if (groupMissed) showToast(t("groupNotJoined"), "error");
+
+    if (!data.session) {
+      showToast(t("confirmEmailNotice"), "success");
+      router.push("/login");
+      return;
+    }
+    if (saved && !groupMissed) showToast(t("toastSuccess"), "success");
+    // Straight to booking the free lesson with the teacher they chose.
+    if (selectedMatch?.kind === "teacher") router.push(`/dashboard/student/teachers/${selectedMatch.slug}`);
+    else if (groupMissed) router.push("/dashboard/student/groups");
+    else router.push("/dashboard/student");
   }
+
+  const policyLink = (href: string) =>
+    function PolicyLink(chunks: ReactNode) {
+      return (
+        <Link href={href} target="_blank" className="font-bold text-gold-dark hover:underline">
+          {chunks}
+        </Link>
+      );
+    };
 
   return (
     <div className="container-page py-14 sm:py-16">
@@ -311,18 +350,21 @@ function SignupFlow() {
                   </label>
                   <input
                     id="signup-age"
-                    type="number"
+                    type="text"
                     inputMode="numeric"
+                    maxLength={2}
                     dir="ltr"
                     className="input max-w-[160px]"
                     placeholder={t("agePlaceholder")}
                     value={age ?? ""}
-                    onChange={(e) => setAge(e.target.value ? Number(e.target.value) : null)}
-                    onBlur={() => setAge((a) => (a === null ? null : Math.max(4, Math.min(90, a))))}
+                    onChange={(e) => {
+                      const digits = toLatinDigits(e.target.value).replace(/\D/g, "");
+                      setAge(digits ? Number(digits) : null);
+                    }}
                   />
                   {ageGroup && (
                     <span className="text-xs text-ink-soft">
-                      {ageGroup === "child" ? t("ageGroupChildHint") : t("ageGroupAdultHint")}
+                      {needsGuardian ? t("guardianHint") : t("ageGroupAdultHint")}
                     </span>
                   )}
                 </div>
@@ -373,7 +415,7 @@ function SignupFlow() {
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
                   <label htmlFor="signup-phone" className="text-sm font-bold text-ink">
-                    {t(ageGroup === "child" ? "guardianPhoneLabel" : "phoneLabel")}
+                    {t(needsGuardian ? "guardianPhoneLabel" : "phoneLabel")}
                   </label>
                   <div dir="ltr" className="flex gap-2">
                     <select
@@ -393,7 +435,8 @@ function SignupFlow() {
                     </select>
                     <input
                       id="signup-phone"
-                      className="input flex-1"
+                      className="input min-w-0 flex-1"
+                      type="tel"
                       value={form.phone}
                       onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
                       placeholder={t("phonePlaceholder")}
@@ -401,7 +444,9 @@ function SignupFlow() {
                   </div>
                 </div>
                 <div className="flex flex-col gap-2">
-                  <label htmlFor="signup-email" className="text-sm font-bold text-ink">{t("emailLabel")}</label>
+                  <label htmlFor="signup-email" className="text-sm font-bold text-ink">
+                    {t(needsGuardian ? "guardianEmailLabel" : "emailLabel")}
+                  </label>
                   <input
                     id="signup-email"
                     dir="ltr"
@@ -530,7 +575,7 @@ function SignupFlow() {
                             key={mt.id}
                             type="button"
                             onClick={() => {
-                              setSelectedMatch({ kind: "teacher", id: mt.id, label: mt.name });
+                              setSelectedMatch({ kind: "teacher", id: mt.id, slug: mt.slug, label: mt.name });
                               setSelectedDays(mt.availableDays);
                               setSelectedTime("");
                             }}
@@ -646,7 +691,7 @@ function SignupFlow() {
                 <SummaryRow label={t("summaryName")} value={form.name || t("dash")} />
                 <SummaryRow label={t("summaryCountry")} value={locale === "en" ? selectedCountry.nameEn : selectedCountry.name} />
                 <SummaryRow label={t("summaryCity")} value={form.city || t("dash")} />
-                <SummaryRow label={t("summaryPhone")} value={fullPhone || t("dash")} />
+                <SummaryRow label={t("summaryPhone")} value={fullPhone ?? t("dash")} />
                 <SummaryRow
                   label={t("summaryDays")}
                   value={selectedDays.map((i) => WEEK_DAYS[i]).join("، ") || t("dash")}
@@ -659,7 +704,20 @@ function SignupFlow() {
                   />
                 )}
               </div>
-              <p className="text-xs leading-relaxed text-ink-soft">{t("termsNotice")}</p>
+              {needsGuardian && (
+                <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-bg p-4 text-sm leading-relaxed text-ink">
+                  <input
+                    type="checkbox"
+                    className="mt-1 h-5 w-5 shrink-0 accent-gold-dark"
+                    checked={guardianAgreed}
+                    onChange={(e) => setGuardianAgreed(e.target.checked)}
+                  />
+                  <span>{t.rich("guardianConsent", { policy: policyLink("/child-safety") })}</span>
+                </label>
+              )}
+              <p className="text-xs leading-relaxed text-ink-soft">
+                {t.rich("termsNotice", { terms: policyLink("/terms"), privacy: policyLink("/privacy") })}
+              </p>
             </div>
           )}
 
@@ -694,7 +752,8 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between px-5 py-3.5 text-sm">
       <span className="text-ink-soft">{label}</span>
-      <span className="font-bold text-ink">{value}</span>
+      {/* bdi: a phone number keeps its + in front inside Arabic text */}
+      <bdi className="font-bold text-ink">{value}</bdi>
     </div>
   );
 }

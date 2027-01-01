@@ -4,24 +4,10 @@ import { buildTeacherApprovedEmail } from "@/lib/emails/teacherApprovedEmail";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/supabase/requireAdmin";
 import { createAccountSetupLink } from "@/lib/supabase/accountSetup";
+import { getOrCreateTeacherLogin } from "@/lib/supabase/teacherLogin";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SITE_URL = "https://www.motqen.site";
-
-type AdminClient = ReturnType<typeof createAdminClient>;
-
-// Finds an existing auth user by email. The admin SDK has no direct
-// getUserByEmail, so this pages through listUsers (fine at our user counts).
-async function findUserIdByEmail(supabase: AdminClient, email: string): Promise<string | null> {
-  for (let page = 1; page <= 20; page++) {
-    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 200 });
-    if (error || !data?.users?.length) return null;
-    const match = data.users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
-    if (match) return match.id;
-    if (data.users.length < 200) return null;
-  }
-  return null;
-}
 
 // Lets an admin (re)send a teacher's account-setup email — e.g. the first
 // one was lost, or account creation silently failed at approval time and
@@ -90,26 +76,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No account or application found for this teacher", reason: "no_email" }, { status: 404 });
     }
 
-    const { data: created, error: createError } = await supabase.auth.admin.createUser({
+    const login = await getOrCreateTeacherLogin(supabase, {
       email: application.email,
-      email_confirm: true,
-      password: crypto.randomUUID(),
-      app_metadata: { role: "teacher" },
-      user_metadata: { role: "teacher", full_name: teacher.name, phone: application.phone },
+      name: teacher.name,
+      phone: application.phone,
     });
-
-    if (createError || !created.user) {
-      // Email may already have an auth account (e.g. a previous partial run created it
-      // but the teachers row update failed) — recover its id instead of failing.
-      const existingId = await findUserIdByEmail(supabase, application.email);
-      if (!existingId) {
-        console.error("[teacher-resend-setup] createUser failed", { email: application.email, createError });
-        return NextResponse.json({ error: createError?.message ?? "Failed to create account", reason: "create" }, { status: 502 });
-      }
-      profileId = existingId;
-    } else {
-      profileId = created.user.id;
+    if ("error" in login) {
+      console.error("[teacher-resend-setup] no login", { teacherRowId, error: login.error });
+      return NextResponse.json({ error: login.error, reason: login.reason }, { status: login.reason === "email_in_use" ? 409 : 502 });
     }
+    profileId = login.id;
 
     const { error: linkError } = await supabase.from("teachers").update({ profile_id: profileId }).eq("id", teacherRowId);
     if (linkError) {

@@ -133,12 +133,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 502 });
   }
 
+  let groupJoined = false;
   if (groupId) {
-    await supabase.from("group_enrollments").upsert(
+    // Fails when the circle filled up meanwhile (migration 0037).
+    const { error: groupError } = await supabase.from("group_enrollments").upsert(
       { group_id: groupId, student_id: userId },
       { onConflict: "group_id,student_id" }
     );
+    groupJoined = !groupError;
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, groupJoined });
 }

@@ -1,15 +1,29 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Breadcrumb } from "@/components/ui";
 import { IconCheck, IconTeacherBadge } from "@/components/icons";
 import { useToast } from "@/components/Toast";
+import { Link } from "@/i18n/navigation";
+import { SPECIALTIES, WOMEN_SPECIALTY } from "@/lib/specialties";
 import { createClient } from "@/lib/supabase/client";
 
 type Gender = "male" | "female";
 
 type UploadResult = { path: string | null; error: string | null };
+
+// The same limits as the storage buckets (migrations 0003-0005).
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const CERTIFICATE_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+];
+const CERTIFICATE_MAX_BYTES = 50 * 1024 * 1024;
 
 async function uploadFile(bucket: string, file: File): Promise<UploadResult> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return { path: null, error: null };
@@ -22,6 +36,7 @@ async function uploadFile(bucket: string, file: File): Promise<UploadResult> {
 }
 
 export default function JoinAsTeacherPage() {
+  const locale = useLocale();
   const t = useTranslations("JoinTeacher");
   const tNav = useTranslations("Nav");
   const { showToast } = useToast();
@@ -33,13 +48,13 @@ export default function JoinAsTeacherPage() {
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const SPECIALTY_OPTIONS = [
-    { key: "hifz", label: t("specialtyHifz") },
-    { key: "tajweed", label: t("specialtyTajweed") },
-    { key: "qiraat", label: t("specialtyQiraat") },
-    { key: "kids", label: t("specialtyKids") },
-    { key: "women", label: t("specialtyWomen") },
-  ];
+  // Women are taught by women only.
+  const specialtyOptions = SPECIALTIES.filter((s) => s.ar !== WOMEN_SPECIALTY || gender === "female");
+
+  function chooseGender(g: Gender) {
+    setGender(g);
+    if (g === "male") setSpecialties((prev) => prev.filter((s) => s !== WOMEN_SPECIALTY));
+  }
 
   function toggleSpecialty(label: string) {
     setSpecialties((prev) => (prev.includes(label) ? prev.filter((s) => s !== label) : [...prev, label]));
@@ -49,6 +64,21 @@ export default function JoinAsTeacherPage() {
     e.preventDefault();
     if (!gender) {
       showToast(t("errorGender"), "error");
+      return;
+    }
+    if (specialties.length === 0) {
+      showToast(t("errorSpecialty"), "error");
+      return;
+    }
+    if (photoFile && (!PHOTO_TYPES.includes(photoFile.type) || photoFile.size > PHOTO_MAX_BYTES)) {
+      showToast(t("errorPhotoFile"), "error");
+      return;
+    }
+    if (
+      certificateFile &&
+      (!CERTIFICATE_TYPES.includes(certificateFile.type) || certificateFile.size > CERTIFICATE_MAX_BYTES)
+    ) {
+      showToast(t("errorCertificateFile"), "error");
       return;
     }
     const form = e.currentTarget;
@@ -62,12 +92,12 @@ export default function JoinAsTeacherPage() {
 
     if (photoFile && photoResult.error) {
       setSubmitting(false);
-      showToast(t("photoUploadError", { error: photoResult.error }), "error");
+      showToast(t("photoUploadError"), "error");
       return;
     }
     if (certificateFile && certificateResult.error) {
       setSubmitting(false);
-      showToast(t("certificateUploadError", { error: certificateResult.error }), "error");
+      showToast(t("certificateUploadError"), "error");
       return;
     }
 
@@ -76,8 +106,9 @@ export default function JoinAsTeacherPage() {
       : null;
     const certificatePath = certificateResult.path;
 
+    let sentOk = false;
     try {
-      await fetch("/api/teacher-application", {
+      const res = await fetch("/api/teacher-application", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -93,8 +124,13 @@ export default function JoinAsTeacherPage() {
           certificatePath,
         }),
       });
+      sentOk = res.ok;
     } catch {}
     setSubmitting(false);
+    if (!sentOk) {
+      showToast(t("errorSend"), "error");
+      return;
+    }
     setSent(true);
     showToast(t("toastSuccess"), "success");
   }
@@ -130,7 +166,7 @@ export default function JoinAsTeacherPage() {
                 </div>
                 <div className="flex flex-col gap-2">
                   <label htmlFor="ta-phone" className="text-sm font-bold text-ink">{t("phoneLabel")}</label>
-                  <input id="ta-phone" name="phone" required dir="ltr" className="input" placeholder={t("phonePlaceholder")} />
+                  <input id="ta-phone" name="phone" type="tel" required minLength={7} dir="ltr" className="input" placeholder={t("phonePlaceholder")} />
                 </div>
               </div>
 
@@ -158,7 +194,7 @@ export default function JoinAsTeacherPage() {
                     <button
                       key={g}
                       type="button"
-                      onClick={() => setGender(g)}
+                      onClick={() => chooseGender(g)}
                       aria-pressed={gender === g}
                       className={`rounded-pill py-2 text-sm font-bold transition-colors ${
                         gender === g ? "bg-gold-gradient text-white shadow-soft" : "text-ink-soft"
@@ -173,19 +209,19 @@ export default function JoinAsTeacherPage() {
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-bold text-ink">{t("specialtiesLabel")}</span>
                 <div className="flex flex-wrap gap-2">
-                  {SPECIALTY_OPTIONS.map((opt) => (
+                  {specialtyOptions.map((opt) => (
                     <button
-                      key={opt.key}
+                      key={opt.ar}
                       type="button"
-                      onClick={() => toggleSpecialty(opt.label)}
-                      aria-pressed={specialties.includes(opt.label)}
+                      onClick={() => toggleSpecialty(opt.ar)}
+                      aria-pressed={specialties.includes(opt.ar)}
                       className={`rounded-pill px-4 py-2 text-sm font-bold transition-colors ${
-                        specialties.includes(opt.label)
+                        specialties.includes(opt.ar)
                           ? "bg-gold-gradient text-white shadow-soft"
                           : "border border-line bg-bg text-ink-soft hover:text-gold-dark"
                       }`}
                     >
-                      {opt.label}
+                      {locale === "en" ? opt.en : opt.ar}
                     </button>
                   ))}
                 </div>
@@ -197,6 +233,9 @@ export default function JoinAsTeacherPage() {
                   id="ta-experience"
                   name="yearsExperience"
                   type="number"
+                  min={0}
+                  max={70}
+                  step={1}
                   inputMode="numeric"
                   dir="ltr"
                   className="input max-w-[160px]"
@@ -224,7 +263,21 @@ export default function JoinAsTeacherPage() {
               <div className="flex flex-col gap-2">
                 <label htmlFor="ta-bio" className="text-sm font-bold text-ink">{t("bioLabel")}</label>
                 <textarea id="ta-bio" name="bio" required rows={4} className="input resize-none" placeholder={t("bioPlaceholder")} />
+                <span className="text-xs text-ink-soft">{t("bioHint")}</span>
               </div>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-bg p-4 text-sm leading-relaxed text-ink">
+                <input type="checkbox" required className="mt-1 h-5 w-5 shrink-0 accent-gold-dark" />
+                <span>
+                  {t.rich("policyConsent", {
+                    policy: (chunks) => (
+                      <Link href="/child-safety" target="_blank" className="font-bold text-gold-dark hover:underline">
+                        {chunks}
+                      </Link>
+                    ),
+                  })}
+                </span>
+              </label>
 
               <button type="submit" disabled={submitting} className="btn-primary w-full disabled:opacity-70 sm:w-fit">
                 {submitting ? t("submitting") : t("submit")}
