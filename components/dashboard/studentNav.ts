@@ -15,6 +15,7 @@ import {
 } from "@/components/icons";
 import { isRamadanSeason } from "@/lib/ramadan";
 import { DashboardNavItem } from "./DashboardShell";
+import { HOMEWORK_ENABLED } from "@/lib/features";
 
 export function useStudentNav(): DashboardNavItem[] {
   const t = useTranslations("Dashboard.nav");
@@ -26,7 +27,7 @@ export function useStudentNav(): DashboardNavItem[] {
     { href: "/dashboard/student/groups", label: t("groups"), icon: IconFamily },
     ...(isRamadanSeason() ? [{ href: "/dashboard/student/ramadan", label: tr("nav"), icon: IconQuran }] : []),
     { href: "/dashboard/student/packages", label: t("myPackages"), icon: IconPackage },
-    { href: "/dashboard/student/homework", label: t("homework"), icon: IconTask },
+    ...(HOMEWORK_ENABLED ? [{ href: "/dashboard/student/homework", label: t("homework"), icon: IconTask }] : []),
     { href: "/dashboard/student/reports", label: t("reports"), icon: IconChart },
     { href: "/dashboard/student/exams", label: t("exams"), icon: IconExam },
     { href: "/dashboard/student/archive", label: t("archive"), icon: IconFolder },

@@ -24,6 +24,7 @@ import PaidLessonsNotice from "../../components/PaidLessonsNotice";
 import { fonts, gradientFor, Palette, radius, shadow, useTheme } from "../../lib/theme";
 import { formatTimeSlot } from "../../lib/timeSlots";
 import { ramadanDay } from "../../lib/ramadan";
+import { HOMEWORK_ENABLED } from "../../lib/features";
 
 const DAY_LABELS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 
@@ -37,7 +38,7 @@ const HOMEWORK_TYPE_LABELS: Record<string, string> = { recitation: "تلاوة",
 const MENU_ITEMS = [
   { href: "/reports", label: "التقارير", icon: "bar-chart-outline" as const },
   { href: "/lessons", label: "الحصص", icon: "time-outline" as const },
-  { href: "/homework", label: "الواجبات", icon: "document-text-outline" as const },
+  ...(HOMEWORK_ENABLED ? [{ href: "/homework" as const, label: "الواجبات", icon: "document-text-outline" as const }] : []),
   { href: "/exams", label: "الاختبارات", icon: "clipboard-outline" as const },
   { href: "/certificates", label: "الشهادات", icon: "ribbon-outline" as const },
   { href: "/teachers", label: "المعلمون", icon: "people-circle-outline" as const },
@@ -286,7 +287,7 @@ export default function HomeScreen() {
             </View>
 
             {/* Homework preview */}
-            {recentHomework.length > 0 && (
+            {HOMEWORK_ENABLED && recentHomework.length > 0 && (
               <View style={styles.card}>
                 <View style={styles.cardHeaderRow}>
                   <Ionicons name="document-text-outline" size={18} color={colors.goldDark} />

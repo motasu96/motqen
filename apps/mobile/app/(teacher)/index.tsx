@@ -17,6 +17,7 @@ import LogLessonForm from "../../components/staff/LogLessonForm";
 import PulseBadge from "../../components/PulseBadge";
 import { Button, Card, Empty, Loading, Muted, Pill, Row, Screen, SectionTitle, StatGrid, StatTile } from "../../components/staff/ui";
 import { formatTimeSlot, platformNow } from "../../lib/timeSlots";
+import { HOMEWORK_ENABLED } from "../../lib/features";
 
 const STATUS_LABEL: Record<TeacherRecentStudent["status"], string> = {
   regular: "منتظم",
@@ -141,7 +142,9 @@ export default function TeacherHome() {
           <StatGrid>
             <StatTile icon="people-outline" value={n(stats?.totalStudents)} label="إجمالي الطلاب" />
             <StatTile icon="calendar-outline" value={n(stats?.todaySessions)} label="حصص اليوم" />
-            <StatTile icon="clipboard-outline" value={n(stats?.pendingHomework)} label="واجبات بانتظار المراجعة" />
+            {HOMEWORK_ENABLED && (
+              <StatTile icon="clipboard-outline" value={n(stats?.pendingHomework)} label="واجبات بانتظار المراجعة" />
+            )}
             <StatTile icon="stats-chart-outline" value={n(stats?.completedSessions)} label="حصص مكتملة" />
           </StatGrid>
 

@@ -5,6 +5,7 @@ import { homeRouteFor, useAuth } from "../../lib/auth";
 import { TeacherProvider, useTeacher } from "../../lib/teacherContext";
 import { useTeacherOnlinePresence } from "../../lib/presence";
 import { fonts, useTheme } from "../../lib/theme";
+import { HOMEWORK_ENABLED } from "../../lib/features";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -37,7 +38,14 @@ function TeacherTabs() {
         }}
       >
         <Tabs.Screen name="more" options={{ title: "المزيد", tabBarIcon: tabIcon("ellipsis-horizontal-circle", "ellipsis-horizontal-circle-outline") }} />
-        <Tabs.Screen name="homework" options={{ title: "الواجبات", tabBarIcon: tabIcon("clipboard", "clipboard-outline") }} />
+        <Tabs.Screen
+          name="homework"
+          options={{
+            title: "الواجبات",
+            tabBarIcon: tabIcon("clipboard", "clipboard-outline"),
+            ...(HOMEWORK_ENABLED ? {} : { href: null }),
+          }}
+        />
         <Tabs.Screen name="schedule" options={{ title: "الجدول", tabBarIcon: tabIcon("calendar", "calendar-outline") }} />
         <Tabs.Screen name="students" options={{ title: "الطلاب", tabBarIcon: tabIcon("people", "people-outline") }} />
         <Tabs.Screen name="index" options={{ title: "الرئيسية", tabBarIcon: tabIcon("home", "home-outline") }} />

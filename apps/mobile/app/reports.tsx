@@ -9,6 +9,7 @@ import { listStudentMemorization } from "../lib/memorization";
 import { getMyStudentProfile } from "../lib/studentProfile";
 import { buildPlan, overallProgressPercent, weekIndexForDate } from "../lib/quranPlan";
 import { fonts, Palette, radius, shadow, useTheme } from "../lib/theme";
+import { HOMEWORK_ENABLED } from "../lib/features";
 
 const GRADE_RE = /^\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*$/;
 
@@ -86,8 +87,13 @@ export default function ReportsScreen() {
 
   const STATS = [
     { label: "نسبة الحضور", value: attendancePercent, hasValue: true, icon: "checkmark-done-outline" as const },
-    { label: "إنجاز الواجبات", value: homeworkPercent, hasValue: true, icon: "document-text-outline" as const },
-    { label: "متوسط الدرجات", value: avgGrade ?? 0, hasValue: avgGrade !== null, icon: "trophy-outline" as const },
+    // The average grade comes from graded homework too.
+    ...(HOMEWORK_ENABLED
+      ? [
+          { label: "إنجاز الواجبات", value: homeworkPercent, hasValue: true, icon: "document-text-outline" as const },
+          { label: "متوسط الدرجات", value: avgGrade ?? 0, hasValue: avgGrade !== null, icon: "trophy-outline" as const },
+        ]
+      : []),
     { label: "إجمالي الحفظ", value: memorizationPercent, hasValue: true, icon: "book-outline" as const },
   ];
   const maxPages = Math.max(1, ...weeklyPages);

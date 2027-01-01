@@ -229,10 +229,10 @@ export const programs: Program[] = [
     price: 320,
     sessionMinutes: 30,
     sessionsPerWeek: 4,
-    ageGroup: "من 4 إلى 12 سنة",
+    ageGroup: "أولاد من 4 إلى 12 سنة",
     features: [
       "أساليب تعليمية ممتعة وتفاعلية",
-      "معلمات متخصصات في تعليم الأطفال",
+      "معلمون متخصصون في تعليم الأطفال",
       "شارات وتحفيز مستمر",
       "تقارير يومية لولي الأمر",
     ],
@@ -241,10 +241,10 @@ export const programs: Program[] = [
       short: "Educational programs for children with fun, interactive methods",
       description:
         "A program dedicated to children that combines memorizing the Quran with learning its manners through interactive, motivating methods, in a safe environment that accounts for each child's age differences.",
-      ageGroup: "4 to 12 years old",
+      ageGroup: "Boys, 4 to 12 years old",
       features: [
         "Fun, interactive teaching methods",
-        "Female teachers specialized in child education",
+        "Teachers specialized in child education",
         "Badges and continuous motivation",
         "Daily reports for parents",
       ],

@@ -14,6 +14,7 @@ import { localize } from "@/lib/localize";
 import { createClient } from "@/lib/supabase/client";
 import { findMatchingGroups, findMatchingTeachers, MatchedGroup, MatchedTeacher } from "@/lib/supabase/teacherMatching";
 import { formatTimeSlot } from "@/lib/timeSlots";
+import { isGirlSignupClosed } from "@/lib/features";
 
 type StudentType = "male" | "female";
 type StepKind = "type" | "info" | "teacher" | "confirm";
@@ -69,6 +70,7 @@ function SignupFlow() {
   // children's program from an adult) — applied once that step is
   // actually completed, so a program preselected via ?program= on the
   // very first step isn't wiped out before the student has answered.
+  const girlsClosed = isGirlSignupClosed(studentType, age);
   const availablePrograms = useMemo(() => {
     if (!studentType) return openPrograms;
     return openPrograms.filter((p) => {
@@ -134,6 +136,7 @@ function SignupFlow() {
   function validateStep(): string | null {
     if (stepKind === "type" && !studentType) return t("errorStudentType");
     if (stepKind === "type" && studentType && !age) return t("errorAge");
+    if (stepKind === "type" && girlsClosed) return t("girlsClosed");
     if (stepKind === "info") {
       if (!form.name.trim() || !form.phone.trim()) return t("errorNamePhone");
       if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return t("errorEmail");
@@ -308,7 +311,15 @@ function SignupFlow() {
                     onChange={(e) => setAge(e.target.value ? Number(e.target.value) : null)}
                     onBlur={() => setAge((a) => (a === null ? null : Math.max(4, Math.min(90, a))))}
                   />
-                  {ageGroup && (
+                  {girlsClosed && (
+                    <div className="rounded-2xl border border-gold bg-gold-light p-4 text-sm text-ink" role="status">
+                      <p>{t("girlsClosed")}</p>
+                      <Link href="/contact" className="mt-2 inline-block font-bold text-gold-dark hover:underline">
+                        {t("girlsClosedCta")}
+                      </Link>
+                    </div>
+                  )}
+                  {ageGroup && !girlsClosed && (
                     <span className="text-xs text-ink-soft">
                       {ageGroup === "child" ? t("ageGroupChildHint") : t("ageGroupAdultHint")}
                     </span>
@@ -360,7 +371,9 @@ function SignupFlow() {
               </div>
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
-                  <label htmlFor="signup-phone" className="text-sm font-bold text-ink">{t("phoneLabel")}</label>
+                  <label htmlFor="signup-phone" className="text-sm font-bold text-ink">
+                    {t(ageGroup === "child" ? "guardianPhoneLabel" : "phoneLabel")}
+                  </label>
                   <div dir="ltr" className="flex gap-2">
                     <select
                       aria-label={t("phoneCountryCodeLabel")}

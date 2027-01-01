@@ -18,6 +18,7 @@ import {
 import JoinMeetingButton from "@/components/dashboard/JoinMeetingButton";
 import TeacherSessionsWidget from "@/components/dashboard/TeacherSessionsWidget";
 import { IconCalendar, IconChart, IconFamily, IconTask, IconUsers, IconShield } from "@/components/icons";
+import { HOMEWORK_ENABLED } from "@/lib/features";
 
 const STATUS_KEYS: Record<TeacherRecentStudent["status"], "personRegular" | "personLate" | "personStruggling" | "personNew"> = {
   regular: "personRegular",
@@ -84,7 +85,9 @@ export default function TeacherDashboardPage() {
   const STATS = [
     { icon: IconUsers, value: stats ? stats.totalStudents.toLocaleString("en-US") : tc("dash"), label: t("statTotalStudents") },
     { icon: IconCalendar, value: stats ? stats.todaySessions.toLocaleString("en-US") : tc("dash"), label: t("statTodaySessions") },
-    { icon: IconTask, value: stats ? stats.pendingHomework.toLocaleString("en-US") : tc("dash"), label: t("statPendingHomework") },
+    ...(HOMEWORK_ENABLED
+      ? [{ icon: IconTask, value: stats ? stats.pendingHomework.toLocaleString("en-US") : tc("dash"), label: t("statPendingHomework") }]
+      : []),
     { icon: IconChart, value: stats ? stats.completedSessions.toLocaleString("en-US") : tc("dash"), label: t("statCompletedSessions") },
   ];
 
@@ -96,7 +99,7 @@ export default function TeacherDashboardPage() {
           <p className="text-sm text-ink-soft">{t("dashboardSubtitle")}</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
           {STATS.map((s) => (
             <div key={s.label} className="card flex flex-col gap-3 p-5 sm:p-6">
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gold-light">
