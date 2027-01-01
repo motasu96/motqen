@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { UpcomingBooking } from "../lib/studentProfile";
+import { listUnchargedBookingIds } from "../lib/packages";
 import { getTeacherWhatsApps } from "../lib/teachers";
 import { ADMIN_WHATSAPP_NUMBER, openWhatsApp } from "../lib/contact";
 import { fonts, Palette, radius, shadow, useTheme } from "../lib/theme";
@@ -19,7 +20,7 @@ function describeCount(count: number) {
 // "it's paid, contact us" step again, so this tells them on the home tab
 // instead — mirrors components/dashboard/PaidLessonsNotice.tsx on web.
 export default function PaidLessonsNotice({
-  upcoming,
+  upcoming: allUpcoming,
   studentName,
 }: {
   upcoming: UpcomingBooking[];
@@ -28,6 +29,23 @@ export default function PaidLessonsNotice({
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const [teacherWhatsApps, setTeacherWhatsApps] = useState<Map<string, string>>(new Map());
+
+  // Lessons taken from a package, and the free trial, need no payment step.
+  const [unchargedIds, setUnchargedIds] = useState<string[]>([]);
+  const upcoming = useMemo(() => allUpcoming.filter((b) => unchargedIds.includes(b.id)), [allUpcoming, unchargedIds]);
+  const allIdsKey = allUpcoming.map((b) => b.id).join(",");
+
+  useEffect(() => {
+    if (!allIdsKey) return;
+    let cancelled = false;
+    (async () => {
+      const ids = await listUnchargedBookingIds(allIdsKey.split(","));
+      if (!cancelled) setUnchargedIds(ids);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [allIdsKey]);
 
   const teachers = useMemo(() => {
     const byId = new Map<string, string>();

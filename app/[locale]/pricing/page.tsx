@@ -85,7 +85,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
                 <div key={p.id} className="card flex flex-col gap-3 p-6">
                   <h3 className="text-base font-extrabold text-ink">{name}</h3>
                   {description ? <p className="text-sm leading-relaxed text-ink-soft">{description}</p> : null}
-                  <p className="text-3xl font-extrabold text-gold-dark" dir="ltr">
+                  <p className="text-3xl font-extrabold text-gold-dark">
                     {t("price", { price: p.price_usd })}
                   </p>
                   <ul className="flex flex-col gap-1.5 text-sm text-ink-soft">
@@ -95,7 +95,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
                     </li>
                     <li className="flex items-center gap-2">
                       <IconCheck className="h-4 w-4 shrink-0 text-gold-dark" aria-hidden="true" />
-                      {t("validity", { count: p.validity_days })}
+                      {t("validity", { count: p.validity_days, grace: p.grace_days })}
                     </li>
                     <li className="flex items-center gap-2">
                       <IconCheck className="h-4 w-4 shrink-0 text-gold-dark" aria-hidden="true" />

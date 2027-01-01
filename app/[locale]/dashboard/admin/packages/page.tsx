@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   activateStudentPackage,
   deletePackage,
+  gazaPrice,
   listAllPackages,
   listStudentOptions,
   listStudentPackages,
@@ -35,6 +36,7 @@ type PackageForm = {
   lessons: string;
   price: string;
   validity: string;
+  grace: string;
   order: string;
   active: boolean;
 };
@@ -47,6 +49,7 @@ const EMPTY_FORM: PackageForm = {
   lessons: "4",
   price: "",
   validity: "30",
+  grace: "7",
   order: "0",
   active: true,
 };
@@ -88,6 +91,7 @@ export default function AdminPackagesPage() {
   const [packageId, setPackageId] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("whatsapp");
   const [amount, setAmount] = useState("");
+  const [gaza, setGaza] = useState(false);
   const [note, setNote] = useState("");
   const [activating, setActivating] = useState(false);
 
@@ -120,6 +124,7 @@ export default function AdminPackagesPage() {
       lessons: String(p.lessons_count),
       price: String(p.price_usd),
       validity: String(p.validity_days),
+      grace: String(p.grace_days),
       order: String(p.sort_order),
       active: p.is_active,
     });
@@ -135,9 +140,10 @@ export default function AdminPackagesPage() {
     e.preventDefault();
     const lessons = toInt(form.lessons);
     const validity = toInt(form.validity);
+    const grace = toInt(form.grace);
     const order = toInt(form.order) ?? 0;
     const price = toMoney(form.price);
-    if (!form.name.trim() || !lessons || lessons < 1 || !validity || validity < 1 || price === null) {
+    if (!form.name.trim() || !lessons || lessons < 1 || !validity || validity < 1 || grace === null || price === null) {
       showToast(t("errorFields"), "error");
       return;
     }
@@ -152,6 +158,7 @@ export default function AdminPackagesPage() {
         lessons_count: lessons,
         price_usd: price,
         validity_days: validity,
+        grace_days: grace,
         is_active: form.active,
         sort_order: order,
       },
@@ -188,10 +195,12 @@ export default function AdminPackagesPage() {
     await load();
   }
 
-  function pickPackage(id: string) {
+  // Fills in the amount due; the admin can still type what was actually received.
+  function pickPackage(id: string, isGaza: boolean) {
     setPackageId(id);
+    setGaza(isGaza);
     const p = packages.find((x) => x.id === id);
-    setAmount(p ? String(p.price_usd) : "");
+    setAmount(p ? String(isGaza ? gazaPrice(p.price_usd) : p.price_usd) : "");
   }
 
   async function handleActivate(e: FormEvent<HTMLFormElement>) {
@@ -207,7 +216,7 @@ export default function AdminPackagesPage() {
       packageId,
       paymentMethod: method,
       price,
-      note: note.trim() || null,
+      note: [gaza ? t("gazaNote") : "", note.trim()].filter(Boolean).join(" · ") || null,
     });
     setActivating(false);
     if (!ok) {
@@ -219,6 +228,7 @@ export default function AdminPackagesPage() {
     setStudentQuery("");
     setPackageId("");
     setAmount("");
+    setGaza(false);
     setNote("");
     setMethod("whatsapp");
     await load();
@@ -266,7 +276,7 @@ export default function AdminPackagesPage() {
                 <input value={form.descriptionEn} onChange={(e) => setForm({ ...form, descriptionEn: e.target.value })} dir="ltr" className="input font-normal" />
               </label>
             </div>
-            <div className="grid gap-4 sm:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
               <label className="flex flex-col gap-1.5 text-sm font-bold text-ink">
                 {t("fieldLessons")}
                 <input value={form.lessons} onChange={(e) => setForm({ ...form, lessons: e.target.value })} inputMode="numeric" dir="ltr" className="input font-normal" />
@@ -278,6 +288,10 @@ export default function AdminPackagesPage() {
               <label className="flex flex-col gap-1.5 text-sm font-bold text-ink">
                 {t("fieldValidity")}
                 <input value={form.validity} onChange={(e) => setForm({ ...form, validity: e.target.value })} inputMode="numeric" dir="ltr" className="input font-normal" />
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm font-bold text-ink">
+                {t("fieldGrace")}
+                <input value={form.grace} onChange={(e) => setForm({ ...form, grace: e.target.value })} inputMode="numeric" dir="ltr" className="input font-normal" />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-bold text-ink">
                 {t("fieldOrder")}
@@ -319,7 +333,7 @@ export default function AdminPackagesPage() {
                       </p>
                     ) : null}
                     <p className="mt-1 text-xs text-ink-soft">
-                      {t("lessonsCount", { count: p.lessons_count })} · {t("validityDays", { count: p.validity_days })}
+                      {t("lessonsCount", { count: p.lessons_count })} · {t("validityDays", { count: p.validity_days, grace: p.grace_days })}
                     </p>
                   </div>
                   <span className="text-lg font-extrabold text-gold-dark" dir="ltr">
@@ -372,7 +386,7 @@ export default function AdminPackagesPage() {
               <div className="flex flex-col gap-4">
                 <label className="flex flex-col gap-1.5 text-sm font-bold text-ink">
                   {t("fieldPackage")}
-                  <select value={packageId} onChange={(e) => pickPackage(e.target.value)} className="input font-normal">
+                  <select value={packageId} onChange={(e) => pickPackage(e.target.value, gaza)} className="input font-normal">
                     <option value="">{t("packagePlaceholder")}</option>
                     {activePackages.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -380,6 +394,10 @@ export default function AdminPackagesPage() {
                       </option>
                     ))}
                   </select>
+                </label>
+                <label className="flex items-center gap-2 text-sm font-bold text-ink">
+                  <input type="checkbox" checked={gaza} onChange={(e) => pickPackage(packageId, e.target.checked)} />
+                  {t("gazaPrice")}
                 </label>
               </div>
               <label className="flex flex-col gap-1.5 text-sm font-bold text-ink">
@@ -435,7 +453,10 @@ export default function AdminPackagesPage() {
                     return (
                       <tr key={s.id} className="border-b border-line last:border-0">
                         <td className="p-3 font-bold text-ink">{s.studentName || "—"}</td>
-                        <td className="p-3 text-ink-soft">{s.packageName}</td>
+                        <td className="p-3 text-ink-soft">
+                          {s.packageName}
+                          {s.note ? <span className="block text-xs">{s.note}</span> : null}
+                        </td>
                         <td className="p-3 text-ink-soft" dir="ltr">
                           {s.lessonsUsed} / {s.lessonsTotal}
                         </td>

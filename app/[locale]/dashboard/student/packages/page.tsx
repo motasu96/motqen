@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import { useStudentNav } from "@/components/dashboard/studentNav";
@@ -50,6 +50,7 @@ export default function StudentPackagesPage() {
   const { name: studentName, title: studentTitle } = useStudentProfile();
   const t = useTranslations("Packages.student");
   const tp = useTranslations("Packages.pricing");
+  const isEn = useLocale() === "en";
 
   const [credit, setCredit] = useState<BookingCredit | null>(null);
   const [packages, setPackages] = useState<PackageRow[]>([]);
@@ -118,16 +119,18 @@ export default function StudentPackagesPage() {
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {packages.map((p) => {
-                  const message = t("subscribeMessage", { ...nameParams, package: p.name, lessons: p.lessons_count, price: p.price_usd });
+                  const name = isEn && p.name_en ? p.name_en : p.name;
+                  const description = isEn && p.description_en ? p.description_en : p.description;
+                  const message = t("subscribeMessage", { ...nameParams, package: name, lessons: p.lessons_count, price: p.price_usd });
                   return (
                     <div key={p.id} className="card flex flex-col gap-3 p-6">
-                      <h3 className="text-base font-extrabold text-ink">{p.name}</h3>
-                      {p.description ? <p className="text-sm text-ink-soft">{p.description}</p> : null}
-                      <p className="text-2xl font-extrabold text-gold-dark" dir="ltr">
+                      <h3 className="text-base font-extrabold text-ink">{name}</h3>
+                      {description ? <p className="text-sm text-ink-soft">{description}</p> : null}
+                      <p className="text-2xl font-extrabold text-gold-dark">
                         {tp("price", { price: p.price_usd })}
                       </p>
                       <p className="text-xs text-ink-soft">
-                        {tp("lessons", { count: p.lessons_count })} · {tp("validity", { count: p.validity_days })}
+                        {tp("lessons", { count: p.lessons_count })} · {tp("validity", { count: p.validity_days, grace: p.grace_days })}
                         <br />
                         {tp("perLesson", { price: pricePerLesson(p) })}
                       </p>

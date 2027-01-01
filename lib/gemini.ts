@@ -1,6 +1,9 @@
 // Thin wrapper around the Gemini API for generating the assistant's replies,
 // on WhatsApp and (when the n8n agent is unreachable) in the site's chat.
 import messages from "@/messages/ar.json";
+import { ADMIN_WHATSAPP_NUMBER } from "@/lib/contact";
+import { listActivePackages } from "@/lib/supabase/packages";
+import { createClient } from "@/lib/supabase/server";
 
 export type ChatTurn = { role: "user" | "assistant"; text: string };
 
@@ -20,7 +23,8 @@ const SYSTEM_INSTRUCTION = `أنت المساعد الآلي لمنصة "متق�
 
 تسجيل الطالبات (نساءً وبنات) وبرامج النساء غير متاح حاليًا إلى أن ينضم كادر من المعلمات؛ إذا سُئلت عنها فوضّح ذلك بلطف، ولا تعد بموعد محدد.
 
-الرسوم: الحلقات الجماعية مجانية بالكامل (بدعم المتبرعين). الحصص الفردية (الطالب والمعلم فقط) مدفوعة، ولا يتم أي دفع عبر الموقع؛ يحصل الطالب على السعر وطرق الدفع من إدارة المنصة عبر واتساب أو من معلمه بعد الحجز.
+الرسوم: الحلقات الجماعية مجانية بالكامل (بدعم المتبرعين). الحصص الفردية (الطالب والمعلم فقط) مدفوعة بعد حصة أولى مجانية، ولا يتم أي دفع عبر الموقع، بل بالتواصل مع إدارة المنصة عبر واتساب.
+{PRICES}
 
 خطة الحفظ: يضعها المعلم للطالب ويتابعها معه.
 
@@ -30,23 +34,44 @@ ${FAQ}
 قواعدك في الرد:
 - أجب بنفس لغة رسالة المستخدم (عربي أو إنجليزي).
 - كن ودودًا، مختصرًا، ومباشرًا — رسائل محادثة قصيرة وليست مقالات، وبنص عادي بلا رموز تنسيق مثل النجوم.
-- لا تخترع أسعارًا أو أرقام محددة غير مذكورة هنا؛ إذا سُئلت عن سعر الحصص الفردية أو طرق الدفع، أخبر المستخدم أن أحد أعضاء الفريق سيتابع معه بالسعر وطرق الدفع المتاحة. ولغير ذلك من التفاصيل الدقيقة وجّهه للتسجيل عبر الموقع www.motqen.site.
+- لا تخترع أسعارًا أو أرقام محددة غير مذكورة هنا؛ وإذا سُئلت عن طرق الدفع أو عن خصم أو ظرف مادي فوجّه المستخدم لمراسلة الإدارة عبر واتساب على +${ADMIN_WHATSAPP_NUMBER}، ولا تعد بخصم ولا تنفه. ولغير ذلك من التفاصيل الدقيقة وجّهه للتسجيل عبر الموقع www.motqen.site.
 - لا تدّعِ صفة رسمية للمنصة كشركة أو مؤسسة معتمدة قانونيًا.
 - إذا كان السؤال خارج نطاق المنصة (غير متعلق بتعليم القرآن أو خدماتها)، اعتذر بلطف ووجّهه للتواصل مع الفريق.
 - لا تقدّم فتاوى أو أحكامًا شرعية تفصيلية من عندك؛ أحل الأسئلة الشرعية الدقيقة لمعلمي المنصة المؤهلين.`;
+
+// The packages on the Prices page right now, so a price changed in the admin
+// dashboard is the one the assistant quotes.
+async function describePrices(): Promise<string> {
+  const unknown = "لم تُعلن أسعار الباقات بعد؛ وجّه من يسأل عنها لمراسلة الإدارة عبر واتساب.";
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return unknown;
+  try {
+    const packages = await listActivePackages(await createClient());
+    if (packages.length === 0) return unknown;
+    return `باقات الحصص الفردية المعلنة (بالدولار الأمريكي):\n${packages
+      .map(
+        (p) =>
+          `- ${p.name}: ${p.price_usd} دولار، عدد الحصص ${p.lessons_count}، صالحة ${p.validity_days} يومًا` +
+          (p.grace_days > 0 ? `، ثم ${p.grace_days} أيام إضافية لاستخدام ما فات من حصص.` : ".")
+      )
+      .join("\n")}`;
+  } catch {
+    return unknown;
+  }
+}
 
 export async function generateReply(userMessage: string, history: ChatTurn[] = []): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is not configured");
   }
+  const instruction = SYSTEM_INSTRUCTION.replace("{PRICES}", await describePrices());
   const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+      systemInstruction: { parts: [{ text: instruction }] },
       contents: [...history, { role: "user", text: userMessage }].map((turn) => ({
         role: turn.role === "assistant" ? "model" : "user",
         parts: [{ text: turn.text }],
