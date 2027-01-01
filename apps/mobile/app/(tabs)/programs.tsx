@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Link } from "expo-router";
 import { useAuth } from "../../lib/auth";
-import { programs } from "../../lib/programs";
+import { openPrograms } from "../../lib/programs";
 import { getMyStudentProfile } from "../../lib/studentProfile";
 import { fonts, Palette, radius, shadow, useTheme } from "../../lib/theme";
 
@@ -37,8 +37,8 @@ export default function ProgramsScreen() {
   }, [userId]);
 
   const sorted = currentSlug
-    ? [...programs].sort((a, b) => (a.slug === currentSlug ? -1 : b.slug === currentSlug ? 1 : 0))
-    : programs;
+    ? [...openPrograms].sort((a, b) => (a.slug === currentSlug ? -1 : b.slug === currentSlug ? 1 : 0))
+    : openPrograms;
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>

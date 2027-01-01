@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "../../lib/supabase";
-import { programs } from "../../lib/programs";
+import { openPrograms, programs } from "../../lib/programs";
 import {
   AdminOverviewStats,
   AdminRecentStudent,
@@ -71,7 +71,7 @@ export default function AdminHome() {
           <StatGrid>
             <StatTile icon="people-outline" value={n(stats.totalStudents.value)} label={`إجمالي الطلاب${delta(stats.totalStudents.deltaPercent) ? ` · ${delta(stats.totalStudents.deltaPercent)}` : ""}`} />
             <StatTile icon="school-outline" value={n(stats.totalTeachers.value)} label={`إجمالي المعلمين${delta(stats.totalTeachers.deltaPercent) ? ` · ${delta(stats.totalTeachers.deltaPercent)}` : ""}`} />
-            <StatTile icon="book-outline" value={n(programs.length)} label="البرامج النشطة" />
+            <StatTile icon="book-outline" value={n(openPrograms.length)} label="البرامج النشطة" />
             <StatTile icon="calendar-outline" value={n(stats.monthlyBookings.value)} label={`الحجوزات الشهرية${delta(stats.monthlyBookings.deltaPercent) ? ` · ${delta(stats.monthlyBookings.deltaPercent)}` : ""}`} />
           </StatGrid>
 

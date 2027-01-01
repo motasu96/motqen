@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { programs } from "@/data/programs";
+import { openPrograms } from "@/data/programs";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveTeachers } from "@/lib/supabase/teachers";
 import { listPublishedArticles } from "@/lib/supabase/articles";
@@ -52,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     (path) => entry(path, now)
   );
 
-  const programRoutes = programs.map((p) => entry(`/programs/${p.slug}`, now));
+  const programRoutes = openPrograms.map((p) => entry(`/programs/${p.slug}`, now));
 
   const teacherSlugs = await loadTeacherSlugs();
   const teacherRoutes = teacherSlugs.map((slug) => entry(`/teachers/${slug}`, now));

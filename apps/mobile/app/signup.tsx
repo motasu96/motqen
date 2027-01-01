@@ -4,7 +4,7 @@ import { Redirect, useRouter } from "expo-router";
 import { homeRouteFor, useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 import { SITE_URL } from "../lib/site";
-import { programs } from "../lib/programs";
+import { openPrograms } from "../lib/programs";
 import { COUNTRIES, Country } from "../lib/countries";
 import { Button, Card, Chip, ChipRow, Field, Muted, Screen, SectionTitle, Segmented } from "../components/staff/ui";
 import { useTheme } from "../lib/theme";
@@ -42,7 +42,7 @@ export default function SignupScreen() {
   // program is hidden from men, the children's from adults, and so on).
   const availablePrograms = useMemo(
     () =>
-      programs.filter((p) => {
+      openPrograms.filter((p) => {
         if (p.category === "women") return studentType === "female";
         if (p.category === "children") return ageGroup === "child";
         if (p.category === "adults") return ageGroup === "adult";

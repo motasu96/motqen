@@ -22,6 +22,10 @@ export type Program = {
   image: string;
   category: "children" | "adults" | "women" | "all";
   featured?: boolean;
+  // Temporarily not offered: hidden from the public pages, signup and new
+  // circles, but still known by name for existing students, groups and
+  // certificates. Delete the line on the program to bring it back.
+  paused?: boolean;
   price: number;
   sessionMinutes: number;
   sessionsPerWeek: number;
@@ -248,6 +252,7 @@ export const programs: Program[] = [
   },
   {
     slug: "barnamej-nisaa",
+    paused: true, // until women teachers join
     image: "/images/prog-nisaa.png",
     title: "برامج النساء",
     short: "برامج خاصة للنساء بخصوصية تامة",
@@ -280,6 +285,10 @@ export const programs: Program[] = [
     },
   },
 ];
+
+// The programs currently on offer. Use this wherever someone picks or browses
+// a program; use `programs` / getProgramBySlug to look up an existing one.
+export const openPrograms = programs.filter((p) => !p.paused);
 
 export function getProgramBySlug(slug: string) {
   return programs.find((p) => p.slug === slug);

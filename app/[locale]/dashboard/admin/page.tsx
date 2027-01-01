@@ -7,7 +7,7 @@ import { useAdminNav } from "@/components/dashboard/adminNav";
 import { useAdminLogout } from "@/lib/supabase/useAdminLogout";
 import { useAdminProfile } from "@/lib/supabase/useAdminProfile";
 import { createClient } from "@/lib/supabase/client";
-import { programs } from "@/data/programs";
+import { openPrograms, programs } from "@/data/programs";
 import { localize } from "@/lib/localize";
 import { IconChart, IconUsers } from "@/components/icons";
 import { useToast } from "@/components/Toast";
@@ -99,7 +99,7 @@ export default function AdminDashboardPage() {
     setActingOn(null);
   }
 
-  const activeProgramsCount = programs.length;
+  const activeProgramsCount = openPrograms.length;
   const enrollmentEntries = programs
     .map((p) => ({ program: localize(p, locale), count: enrollment[p.slug] ?? 0 }))
     .filter((e) => e.count > 0)

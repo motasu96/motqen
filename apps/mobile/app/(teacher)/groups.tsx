@@ -208,7 +208,7 @@ function CreateGroupSheet({ teacherId, onClose, onCreated }: { teacherId: string
           <Field label="عنوان الحلقة (إنجليزي)" value={titleEn} onChangeText={setTitleEn} style={{ textAlign: "left" }} />
           <Text style={styles.label}>البرنامج</Text>
           <View style={styles.wrap}>
-            {programs.map((p) => (
+            {programs.filter((p) => !p.paused || p.slug === programSlug).map((p) => (
               <Chip
                 key={p.slug}
                 label={p.title}
